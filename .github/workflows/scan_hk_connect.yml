@@ -21,7 +21,7 @@ jobs:
           python-version: "3.13"
 
       - name: Install dependencies
-        run: pip install yfinance pandas numpy
+        run: pip install yfinance pandas numpy akshare
 
       - name: Generate 500 HK Connect watchlist
         run: python scripts/generate_500_watchlist.py
