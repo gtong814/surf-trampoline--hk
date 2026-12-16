@@ -34,13 +34,39 @@
       font-size: 12px; background: #fff; color: var(--text-main);
     }
     input[type="text"].path-input { width: 220px; }
-    input[type="text"].search-input { width: 230px; }
+    input[type="text"].search-input { width: 195px; }
+    input[type="text"].quick-add-input { width: 105px; }
     button { background: #0f172a; color: #fff; border: none; cursor: pointer; font-weight: 600; padding: 6px 14px; }
     button:hover { background: #334155; }
     button.secondary { background: #0284c7; }
     button.secondary:hover { background: #0369a1; }
+    button.success { background: #059669; }
+    button.success:hover { background: #047857; }
     button.ghost { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 5px 10px; }
     button.ghost:hover { background: #e2e8f0; }
+
+    .quick-section {
+      display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+      background: #f8fafc; padding: 7px 10px; border-radius: 8px; border: 1px solid #e2e8f0;
+    }
+    .quick-chips { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+    .chip-wrap {
+      display: inline-flex; align-items: center; border: 1px solid #cbd5e1;
+      border-radius: 6px; background: #ffffff; overflow: hidden;
+    }
+    .chip-wrap.active { border-color: #0284c7; background: #0284c7; }
+    .chip-btn {
+      background: transparent; color: #0f172a; border: none;
+      padding: 4px 8px; font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .chip-wrap.active .chip-btn { color: #ffffff; }
+    .chip-del {
+      background: transparent; color: #94a3b8; border: none; border-left: 1px solid #e2e8f0;
+      padding: 4px 6px; font-size: 11px; font-weight: 700; cursor: pointer; line-height: 1;
+    }
+    .chip-del:hover { background: #fee2e2; color: #e11d48; }
+    .chip-wrap.active .chip-del { color: rgba(255,255,255,0.85); border-left-color: rgba(255,255,255,0.3); }
+    .chip-wrap.active .chip-del:hover { background: #be123c; color: #ffffff; }
 
     .screener-panel {
       background: var(--bg-card); border: 1px solid var(--border-color);
@@ -63,7 +89,9 @@
       display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center;
       margin-bottom: 10px; font-size: 12px; color: var(--text-muted);
     }
+    .search-left-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; width: 100%; }
     .search-box { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .action-bar-right { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-left: auto; }
 
     .source-bar {
       display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center;
@@ -117,6 +145,11 @@
       gap: 8px; margin-bottom: 6px; padding: 0 4px;
     }
     .panel-title { font-size: 13px; font-weight: 700; color: var(--text-main); }
+    .ma-readout {
+      display: flex; flex-wrap: wrap; gap: 10px; font-size: 11px; font-weight: 600;
+      color: #334155; background: #f8fafc; padding: 5px 10px; border-radius: 6px;
+      border: 1px solid #e2e8f0; margin-bottom: 6px;
+    }
     .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11px; color: var(--text-muted); }
     .legend-item { display: flex; align-items: center; gap: 5px; }
     .dot { width: 10px; height: 3px; border-radius: 2px; display: inline-block; }
@@ -139,6 +172,7 @@
       .dash-table thead { display: none; }
       .dash-table td { border-right: none; border-bottom: 1px solid var(--border-color); }
       #mainChart { height: 360px; }
+      .action-bar-right { margin-left: 0; }
     }
   </style>
 </head>
@@ -148,7 +182,7 @@
   <div class="header-bar">
     <div class="title-group">
       <h1>🏄‍♂️ 港股衝浪彈床 ＋ 港股通 JSON 篩選器</h1>
-      <span>優先讀取 GitHub Actions 產出之港股通 JSON｜點選卡片一鍵切換看圖</span>
+      <span>優先讀取 GitHub Actions 產出之港股通 JSON｜支援自訂快捷鍵、排序與匯出 CSV</span>
     </div>
     <div class="controls">
       <div class="ctrl-item">
@@ -176,19 +210,52 @@
     </div>
 
     <div class="search-row">
-      <div class="search-box">
-        <span>🔍 尋找股票：</span>
-        <input
-          type="text"
-          id="searchInput"
-          class="search-input"
-          placeholder="輸入代碼或名稱（如 0700、9988、騰訊）"
-          oninput="handleSearchInput()"
-          onkeydown="if(event.key==='Enter') jumpToFirstSearchMatch()"
-        >
-        <button class="ghost" onclick="clearSearch()">清除</button>
+      <div class="search-left-group">
+        <div class="search-box">
+          <span>🔍 尋找股票：</span>
+          <input
+            type="text"
+            id="searchInput"
+            class="search-input"
+            placeholder="輸入代碼或名稱（如 0700、9988、6693）"
+            oninput="handleSearchInput()"
+            onkeydown="if(event.key==='Enter') jumpToFirstSearchMatch()"
+          >
+          <button class="ghost" onclick="clearSearch()">清除</button>
+        </div>
+
+        <div class="quick-section">
+          <span style="font-weight:600;color:#334155;">常用股：</span>
+          <div class="quick-chips" id="quickChips"></div>
+          <input
+            type="text"
+            id="quickAddCode"
+            class="quick-add-input"
+            placeholder="新代碼 如 0941"
+            onkeydown="if(event.key==='Enter') addQuickStock()"
+          >
+          <input
+            type="text"
+            id="quickAddLabel"
+            class="quick-add-input"
+            placeholder="簡稱 如 中移"
+            onkeydown="if(event.key==='Enter') addQuickStock()"
+          >
+          <button class="secondary" style="padding:4px 9px;font-size:11px;" onclick="addQuickStock()">+ 加入快捷</button>
+          <button class="ghost" style="padding:4px 8px;font-size:11px;" onclick="resetQuickStocks()">重設快捷</button>
+        </div>
+
+        <div class="action-bar-right">
+          <span>排序：</span>
+          <select id="sortSelect" onchange="renderCards()">
+            <option value="TURNOVER_DESC">成交額（由高至低）</option>
+            <option value="SIGNAL_PRIORITY">訊號強度優先</option>
+            <option value="SYMBOL_ASC">股票代碼（由小到大）</option>
+          </select>
+          <button class="success" onclick="exportFilteredCsv()">匯出 CSV</button>
+        </div>
       </div>
-      <span id="searchHint">顯示買入訊號清單；搜尋時可輸入代碼按 Enter 直跳看圖</span>
+      <span id="searchHint">顯示買入訊號清單；可點選常用股快捷鍵或輸入代碼按 Enter 直跳看圖</span>
     </div>
 
     <div class="source-bar">
@@ -239,6 +306,7 @@
         <div class="legend-item"><span class="dot" style="background:#94a3b8"></span>250 SMA</div>
       </div>
     </div>
+    <div class="ma-readout" id="maReadout">關鍵均線數值：--</div>
     <div id="mainChart"></div>
   </div>
 
@@ -250,12 +318,101 @@
 </div>
 
 <script>
+  const QUICK_STORAGE_KEY = "hk_surf_quick_stocks_v1";
+
+  const DEFAULT_QUICK_STOCKS = [
+    { code: "0700", symbol: "0700.HK", label: "0700 騰訊" },
+    { code: "9988", symbol: "9988.HK", label: "9988 阿里" },
+    { code: "1810", symbol: "1810.HK", label: "1810 小米" },
+    { code: "1211", symbol: "1211.HK", label: "1211 比亞迪" },
+    { code: "3690", symbol: "3690.HK", label: "3690 美團" },
+    { code: "0388", symbol: "0388.HK", label: "0388 港交所" },
+    { code: "0941", symbol: "0941.HK", label: "0941 中移" },
+    { code: "2899", symbol: "2899.HK", label: "2899 紫金" },
+    { code: "6693", symbol: "6693.HK", label: "6693 赤峰黃金" }
+  ];
+
+  function loadQuickStocks() {
+    try {
+      const raw = localStorage.getItem(QUICK_STORAGE_KEY);
+      if (!raw) return [...DEFAULT_QUICK_STOCKS];
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    } catch (_) {}
+    return [...DEFAULT_QUICK_STOCKS];
+  }
+
+  function saveQuickStocks(list) {
+    try {
+      localStorage.setItem(QUICK_STORAGE_KEY, JSON.stringify(list));
+    } catch (_) {}
+  }
+
+  let quickStocks = loadQuickStocks();
+
+  function normalizeCodeAndSymbol(rawInput) {
+    const digits = String(rawInput || "").replace(/[^0-9]/g, "");
+    if (!digits) return null;
+    const num = parseInt(digits, 10);
+    if (isNaN(num) || num <= 0 || num > 99999) return null;
+    const code = num < 10000 ? String(num).padStart(4, "0") : String(num);
+    return { code, symbol: `${code}.HK` };
+  }
+
+  function addQuickStock() {
+    const codeInput = document.getElementById('quickAddCode');
+    const labelInput = document.getElementById('quickAddLabel');
+    const norm = normalizeCodeAndSymbol(codeInput.value);
+    if (!norm) {
+      alert("請輸入有效的港股代碼（例如 0700 或 6693）");
+      codeInput.focus();
+      return;
+    }
+
+    const customName = (labelInput.value || "").trim();
+    const matchedScan = scannedResults.find(r => r.item.symbol === norm.symbol);
+    const autoName = matchedScan && matchedScan.item.name !== matchedScan.item.symbol
+      ? matchedScan.item.name.replace(/-SW|-W|-S/g, "")
+      : "";
+    const displayLabel = customName ? `${norm.code} ${customName}` : (autoName ? `${norm.code} ${autoName}` : norm.code);
+
+    const existingIdx = quickStocks.findIndex(q => q.symbol === norm.symbol);
+    if (existingIdx >= 0) {
+      quickStocks[existingIdx] = { code: norm.code, symbol: norm.symbol, label: displayLabel };
+    } else {
+      quickStocks.push({ code: norm.code, symbol: norm.symbol, label: displayLabel });
+    }
+
+    saveQuickStocks(quickStocks);
+    codeInput.value = "";
+    labelInput.value = "";
+    renderQuickChips();
+    quickSelectStock(norm.symbol, norm.code);
+  }
+
+  function removeQuickStock(symbol, event) {
+    if (event) event.stopPropagation();
+    if (quickStocks.length <= 1) {
+      alert("至少保留 1 個常用股快捷按鈕");
+      return;
+    }
+    quickStocks = quickStocks.filter(q => q.symbol !== symbol);
+    saveQuickStocks(quickStocks);
+    renderQuickChips();
+  }
+
+  function resetQuickStocks() {
+    quickStocks = [...DEFAULT_QUICK_STOCKS];
+    saveQuickStocks(quickStocks);
+    renderQuickChips();
+  }
+
   const FALLBACK_POOL = [
     { symbol: "0700.HK", name: "騰訊控股", price: 415.0, turnover: 8500000000, preset: "PURE_SURF" },
     { symbol: "9988.HK", name: "阿里巴巴-W", price: 88.5, turnover: 5200000000, preset: "HOLY_GRAIL" },
     { symbol: "3690.HK", name: "美團-W", price: 168.0, turnover: 4800000000, preset: "TRAMPOLINE" },
     { symbol: "1810.HK", name: "小米集團-W", price: 28.4, turnover: 4200000000, preset: "PURE_SURF" },
-    { symbol: "0005.HK", name: "匯豐控股", price: 72.8, turnover: 1800000000, preset: "TRAMPOLINE" },
+    { symbol: "6693.HK", name: "赤峰黃金", price: 32.7, turnover: 140400000, preset: "TRAMPOLINE" },
     { symbol: "1211.HK", name: "比亞迪股份", price: 276.0, turnover: 2900000000, preset: "HOLY_GRAIL" }
   ];
 
@@ -263,6 +420,52 @@
   let activeFilter = "ALL";
   let selectedSymbol = "";
   let searchQuery = "";
+
+  function renderQuickChips() {
+    const container = document.getElementById('quickChips');
+    if (!container) return;
+    container.innerHTML = quickStocks.map(q => {
+      const isAct = selectedSymbol === q.symbol ? "active" : "";
+      return `
+        <div class="chip-wrap ${isAct}">
+          <button type="button" class="chip-btn" onclick="quickSelectStock('${q.symbol}', '${q.code}')">${q.label}</button>
+          <button type="button" class="chip-del" title="移除快捷鍵" onclick="removeQuickStock('${q.symbol}', event)">×</button>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function quickSelectStock(symbol, code) {
+    const inputEl = document.getElementById('searchInput');
+    if (inputEl) inputEl.value = code;
+    searchQuery = code;
+
+    let found = scannedResults.find(r => r.item.symbol === symbol);
+    if (!found && scannedResults.length > 0) {
+      const fallbackItem = FALLBACK_POOL.find(x => x.symbol === symbol) || {
+        symbol, name: `港股 ${code}`, price: 100.0, turnover: 1500000000, preset: "HOLY_GRAIL"
+      };
+      const stockBars = generateFallbackSeries(fallbackItem, document.getElementById('tfSelect').value, 300);
+      found = analyzeSeries(fallbackItem, stockBars, {
+        signal_type: "HOLY_GRAIL",
+        signal_label: "🔥 強烈買入 (放量彈床轉勢)",
+        signal_color: "#059669"
+      });
+      scannedResults.unshift(found);
+      document.getElementById('cntAllStocks').innerText = scannedResults.length;
+    }
+
+    if (found) {
+      const inCurrentFilter = getFilteredList().some(r => r.item.symbol === found.item.symbol);
+      if (!inCurrentFilter) {
+        activeFilter = "ALL_STOCKS";
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          b.classList.toggle('active', b.dataset.filter === "ALL_STOCKS");
+        });
+      }
+      selectStock(found.item.symbol);
+    }
+  }
 
   function formatHKD(val) {
     if (!val || isNaN(val)) return "HK$0";
@@ -301,7 +504,7 @@
     return out;
   }
 
-  function generateFallbackSeries(item, tf, barsCount = 340) {
+  function generateFallbackSeries(item, tf, barsCount = 300) {
     const stockBars = [];
     let pStock = item.price * 0.82;
     const stepDays = tf === "1W" ? 7 : 1;
@@ -317,15 +520,15 @@
 
       let drift = 0.0009;
       if (item.preset === "HOLY_GRAIL") {
-        if (i > 180 && i < 255) drift = -0.0021;
-        else if (i >= 255 && i < barsCount - 2) drift = 0.0034;
+        if (i > 150 && i < 220) drift = -0.0021;
+        else if (i >= 220 && i < barsCount - 2) drift = 0.0034;
         else if (i >= barsCount - 2) drift = -0.0012;
       } else if (item.preset === "TRAMPOLINE") {
-        if (i > 180 && i < 255) drift = -0.0020;
-        else if (i >= 255 && i < barsCount - 2) drift = 0.0030;
+        if (i > 150 && i < 220) drift = -0.0020;
+        else if (i >= 220 && i < barsCount - 2) drift = 0.0030;
         else if (i >= barsCount - 2) drift = -0.0010;
       } else {
-        if (i > 160 && i < 260) drift = 0.0022;
+        if (i > 140 && i < 230) drift = 0.0022;
         else if (i >= barsCount - 2) drift = -0.0014;
       }
 
@@ -456,7 +659,14 @@
           sigHolyGrail: detectedSignalType === "HOLY_GRAIL",
           sigTrampoline: detectedSignalType === "TRAMPOLINE",
           sigPureSurf: detectedSignalType === "PURE_SURF",
-          isReboundMode, isEmaBull, highestMacro, lowestMacro
+          isReboundMode, isEmaBull, highestMacro, lowestMacro,
+          maVals: {
+            ema10: u10[i],
+            ema20: u20[i],
+            sma150: m150[i],
+            sma200: m200[i],
+            sma250: m250[i]
+          }
         };
       }
     }
@@ -497,7 +707,7 @@
         }));
         return analyzeSeries(item, bars, entry);
       } else {
-        const stockBars = generateFallbackSeries(item, tf, 340);
+        const stockBars = generateFallbackSeries(item, tf, 300);
         const res = analyzeSeries(item, stockBars, entry);
         if (entry.latest) {
           if (typeof entry.latest.close === "number") res.latestState.b.close = entry.latest.close;
@@ -592,6 +802,13 @@
     return false;
   }
 
+  function signalRank(sigType) {
+    if (sigType === "HOLY_GRAIL") return 1;
+    if (sigType === "TRAMPOLINE") return 2;
+    if (sigType === "PURE_SURF") return 3;
+    return 9;
+  }
+
   function getFilteredList() {
     let baseList = activeFilter === "ALL_STOCKS"
       ? scannedResults
@@ -599,13 +816,28 @@
           ? scannedResults.filter(r => r.signalType !== "NONE")
           : scannedResults.filter(r => r.signalType === activeFilter));
 
-    if (!searchQuery.trim()) return baseList;
+    if (searchQuery.trim()) {
+      const matchedInTab = baseList.filter(r => matchesSearch(r, searchQuery));
+      baseList = matchedInTab.length > 0
+        ? matchedInTab
+        : scannedResults.filter(r => matchesSearch(r, searchQuery));
+    }
 
-    const matchedInTab = baseList.filter(r => matchesSearch(r, searchQuery));
-    if (matchedInTab.length > 0) return matchedInTab;
+    const sortMode = document.getElementById('sortSelect')?.value || "TURNOVER_DESC";
+    const sorted = [...baseList];
+    if (sortMode === "TURNOVER_DESC") {
+      sorted.sort((a, b) => (Number(b.latestState?.b?.turnover) || 0) - (Number(a.latestState?.b?.turnover) || 0));
+    } else if (sortMode === "SIGNAL_PRIORITY") {
+      sorted.sort((a, b) => {
+        const diff = signalRank(a.signalType) - signalRank(b.signalType);
+        if (diff !== 0) return diff;
+        return (Number(b.latestState?.b?.turnover) || 0) - (Number(a.latestState?.b?.turnover) || 0);
+      });
+    } else if (sortMode === "SYMBOL_ASC") {
+      sorted.sort((a, b) => String(a.item.symbol).localeCompare(String(b.item.symbol)));
+    }
 
-    // 若目前分頁無符合，自動在全部股票中搜尋
-    return scannedResults.filter(r => matchesSearch(r, searchQuery));
+    return sorted;
   }
 
   function handleSearchInput() {
@@ -616,8 +848,9 @@
   function clearSearch() {
     document.getElementById('searchInput').value = "";
     searchQuery = "";
-    document.getElementById('searchHint').innerText = "顯示買入訊號清單；搜尋時可輸入代碼按 Enter 直跳看圖";
+    document.getElementById('searchHint').innerText = "顯示買入訊號清單；可點選常用股快捷鍵或輸入代碼按 Enter 直跳看圖";
     renderCards();
+    renderQuickChips();
   }
 
   function jumpToFirstSearchMatch() {
@@ -625,6 +858,39 @@
     if (list.length > 0) {
       selectStock(list[0].item.symbol);
     }
+  }
+
+  function exportFilteredCsv() {
+    const list = getFilteredList();
+    if (!list.length) {
+      alert("目前沒有可匯出的股票資料");
+      return;
+    }
+    const headers = ["代碼", "名稱", "現價", "成交額(HKD)", "放量", "訊號類型", "訊號說明", "衝浪彈床研判"];
+    const rows = list.map(r => {
+      const st = r.latestState;
+      const verdict = document.getElementById('cellBadge')?.innerText || r.signalLabel;
+      return [
+        r.item.symbol,
+        r.item.name,
+        Number(st.b.close).toFixed(2),
+        Math.round(Number(st.b.turnover) || 0),
+        st.isTurnoverSurge ? "是" : "否",
+        r.signalType,
+        r.signalLabel,
+        r.item.symbol === selectedSymbol ? verdict : r.signalLabel
+      ].map(cell => `"${String(cell ?? "").replace(/"/g, '""')}"`).join(",");
+    });
+
+    const csvContent = "\uFEFF" + [headers.join(","), ...rows].join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const stamp = new Date().toISOString().slice(0, 10);
+    a.href = url;
+    a.download = `hk_connect_surf_${activeFilter.toLowerCase()}_${stamp}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   function renderCards() {
@@ -635,7 +901,7 @@
     if (searchQuery.trim()) {
       hintEl.innerText = `搜尋「${searchQuery.trim()}」找到 ${list.length} 隻標的`;
     } else {
-      hintEl.innerText = "顯示買入訊號清單；搜尋時可輸入代碼按 Enter 直跳看圖";
+      hintEl.innerText = `目前顯示 ${list.length} 隻標的；可點選常用股快捷鍵、排序或匯出 CSV`;
     }
 
     if (list.length === 0) {
@@ -687,6 +953,10 @@
     });
   }
 
+  function fmtMa(val) {
+    return (val !== null && val !== undefined && !isNaN(val)) ? `$${Number(val).toFixed(2)}` : "--";
+  }
+
   function selectStock(symbol) {
     selectedSymbol = symbol;
     const res = scannedResults.find(r => r.item.symbol === symbol);
@@ -694,6 +964,14 @@
 
     document.getElementById('mainPanelTitle').innerText =
       `📈 主圖：${res.item.symbol} ${res.item.name} — 衝浪帶 (10/20 EMA) & 彈床區 (150/200/250 SMA)`;
+
+    const mv = res.latestState?.maVals || {};
+    document.getElementById('maReadout').innerHTML =
+      `<span>10 EMA: <b>${fmtMa(mv.ema10)}</b></span>` +
+      `<span>20 EMA: <b>${fmtMa(mv.ema20)}</b></span>` +
+      `<span>150 SMA: <b>${fmtMa(mv.sma150)}</b></span>` +
+      `<span>200 SMA: <b>${fmtMa(mv.sma200)}</b></span>` +
+      `<span>250 SMA: <b>${fmtMa(mv.sma250)}</b></span>`;
 
     candleSeries.setData(res.visibleBars);
     candleSeries.setMarkers(res.mainMarkers);
@@ -706,6 +984,7 @@
     updateDashboard(res.latestState);
     renderLogs(res.logs);
     renderCards();
+    renderQuickChips();
   }
 
   function updateDashboard(s) {
@@ -776,6 +1055,7 @@
   }
 
   initCharts();
+  renderQuickChips();
   loadScanJson();
 </script>
 </body>
