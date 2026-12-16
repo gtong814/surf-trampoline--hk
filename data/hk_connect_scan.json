@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-16 15:04 HKT",
+  "updated_at": "2026-12-16 15:26 HKT",
   "stocks": [
     {
       "symbol": "0700.HK",
@@ -8,8 +8,8 @@
       "signal_label": "觀察中",
       "signal_color": "#64748b",
       "latest": {
-        "close": 342.0,
-        "turnover": 3945204053.0,
+        "close": 342.2,
+        "turnover": 4128923399.0,
         "is_turnover_surge": false,
         "is_dual_bull": true,
         "is_leading_dual": false,
@@ -3214,9 +3214,9 @@
           "open": 339.0,
           "high": 343.8,
           "low": 338.2,
-          "close": 342.0,
-          "turnover": 3945204053.0,
-          "hsi_close": 21944.061,
+          "close": 342.2,
+          "turnover": 4128923399.0,
+          "hsi_close": 21957.551,
           "tech_close": 3.55
         }
       ]
@@ -3229,7 +3229,7 @@
       "signal_color": "#64748b",
       "latest": {
         "close": 81.85,
-        "turnover": 4504365997.0,
+        "turnover": 4736721277.0,
         "is_turnover_surge": false,
         "is_dual_bull": true,
         "is_leading_dual": false,
@@ -6435,8 +6435,8 @@
           "high": 82.15,
           "low": 80.3,
           "close": 81.85,
-          "turnover": 4504365997.0,
-          "hsi_close": 21944.061,
+          "turnover": 4736721277.0,
+          "hsi_close": 21957.551,
           "tech_close": 3.55
         }
       ]
@@ -6448,8 +6448,8 @@
       "signal_label": "觀察中",
       "signal_color": "#64748b",
       "latest": {
-        "close": 68.6,
-        "turnover": 1638926659.0,
+        "close": 68.7,
+        "turnover": 1723321536.0,
         "is_turnover_surge": false,
         "is_dual_bull": false,
         "is_leading_dual": false,
@@ -9654,9 +9654,9 @@
           "open": 69.9,
           "high": 69.9,
           "low": 67.15,
-          "close": 68.6,
-          "turnover": 1638926659.0,
-          "hsi_close": 21944.061,
+          "close": 68.7,
+          "turnover": 1723321536.0,
+          "hsi_close": 21957.551,
           "tech_close": 3.55
         }
       ]
@@ -9668,8 +9668,8 @@
       "signal_label": "觀察中",
       "signal_color": "#64748b",
       "latest": {
-        "close": 24.62,
-        "turnover": 1366215718.0,
+        "close": 24.68,
+        "turnover": 1485077385.0,
         "is_turnover_surge": false,
         "is_dual_bull": false,
         "is_leading_dual": false,
@@ -12874,9 +12874,9 @@
           "open": 24.94,
           "high": 24.94,
           "low": 24.36,
-          "close": 24.62,
-          "turnover": 1366215718.0,
-          "hsi_close": 21944.061,
+          "close": 24.68,
+          "turnover": 1485077385.0,
+          "hsi_close": 21957.551,
           "tech_close": 3.55
         }
       ]
@@ -12888,8 +12888,8 @@
       "signal_label": "觀察中",
       "signal_color": "#64748b",
       "latest": {
-        "close": 119.5,
-        "turnover": 1745458898.0,
+        "close": 119.4,
+        "turnover": 1896737927.0,
         "is_turnover_surge": false,
         "is_dual_bull": false,
         "is_leading_dual": false,
@@ -16094,9 +16094,9 @@
           "open": 118.2,
           "high": 120.2,
           "low": 118.0,
-          "close": 119.5,
-          "turnover": 1745458898.0,
-          "hsi_close": 21944.061,
+          "close": 119.4,
+          "turnover": 1896737927.0,
+          "hsi_close": 21957.551,
           "tech_close": 3.55
         }
       ]
@@ -16108,8 +16108,8 @@
       "signal_label": "觀察中",
       "signal_color": "#64748b",
       "latest": {
-        "close": 77.65,
-        "turnover": 785658184.0,
+        "close": 77.7,
+        "turnover": 828066476.0,
         "is_turnover_surge": false,
         "is_dual_bull": false,
         "is_leading_dual": false,
@@ -19314,9 +19314,9 @@
           "open": 77.9,
           "high": 77.95,
           "low": 77.5,
-          "close": 77.65,
-          "turnover": 785658184.0,
-          "hsi_close": 21944.061,
+          "close": 77.7,
+          "turnover": 828066476.0,
+          "hsi_close": 21957.551,
           "tech_close": 3.55
         }
       ]
@@ -19329,7 +19329,7 @@
       "signal_color": "#64748b",
       "latest": {
         "close": 55.5,
-        "turnover": 1319094423.0,
+        "turnover": 1426097112.0,
         "is_turnover_surge": false,
         "is_dual_bull": true,
         "is_leading_dual": false,
@@ -22535,8 +22535,8 @@
           "high": 57.0,
           "low": 54.5,
           "close": 55.5,
-          "turnover": 1319094423.0,
-          "hsi_close": 21944.061,
+          "turnover": 1426097112.0,
+          "hsi_close": 21957.551,
           "tech_close": 3.55
         }
       ]
@@ -22548,8 +22548,8 @@
       "signal_label": "觀察中",
       "signal_color": "#64748b",
       "latest": {
-        "close": 80.55,
-        "turnover": 428941307.0,
+        "close": 80.4,
+        "turnover": 478139545.0,
         "is_turnover_surge": false,
         "is_dual_bull": false,
         "is_leading_dual": false,
@@ -25754,9 +25754,9 @@
           "open": 81.8,
           "high": 82.4,
           "low": 80.3,
-          "close": 80.55,
-          "turnover": 428941307.0,
-          "hsi_close": 21944.061,
+          "close": 80.4,
+          "turnover": 478139545.0,
+          "hsi_close": 21957.551,
           "tech_close": 3.55
         }
       ]
@@ -25768,8 +25768,8 @@
       "signal_label": "觀察中",
       "signal_color": "#64748b",
       "latest": {
-        "close": 104.3,
-        "turnover": 303046177.0,
+        "close": 104.0,
+        "turnover": 352707549.0,
         "is_turnover_surge": false,
         "is_dual_bull": false,
         "is_leading_dual": false,
@@ -28974,9 +28974,9 @@
           "open": 104.2,
           "high": 104.6,
           "low": 102.5,
-          "close": 104.3,
-          "turnover": 303046177.0,
-          "hsi_close": 21944.061,
+          "close": 104.0,
+          "turnover": 352707549.0,
+          "hsi_close": 21957.551,
           "tech_close": 3.55
         }
       ]
@@ -28988,8 +28988,8 @@
       "signal_label": "觀察中",
       "signal_color": "#64748b",
       "latest": {
-        "close": 49.58,
-        "turnover": 798080374.0,
+        "close": 49.54,
+        "turnover": 834555452.0,
         "is_turnover_surge": false,
         "is_dual_bull": false,
         "is_leading_dual": false,
@@ -32194,9 +32194,9 @@
           "open": 49.36,
           "high": 49.76,
           "low": 49.08,
-          "close": 49.58,
-          "turnover": 798080374.0,
-          "hsi_close": 21944.061,
+          "close": 49.54,
+          "turnover": 834555452.0,
+          "hsi_close": 21957.551,
           "tech_close": 3.55
         }
       ]
@@ -32208,8 +32208,8 @@
       "signal_label": "觀察中",
       "signal_color": "#64748b",
       "latest": {
-        "close": 170.2,
-        "turnover": 630055183.0,
+        "close": 170.5,
+        "turnover": 677784438.0,
         "is_turnover_surge": false,
         "is_dual_bull": false,
         "is_leading_dual": false,
@@ -35414,9 +35414,9 @@
           "open": 168.7,
           "high": 171.8,
           "low": 168.7,
-          "close": 170.2,
-          "turnover": 630055183.0,
-          "hsi_close": 21944.061,
+          "close": 170.5,
+          "turnover": 677784438.0,
+          "hsi_close": 21957.551,
           "tech_close": 3.55
         }
       ]
@@ -35428,8 +35428,8 @@
       "signal_label": "觀察中",
       "signal_color": "#64748b",
       "latest": {
-        "close": 21.44,
-        "turnover": 505428983.0,
+        "close": 21.42,
+        "turnover": 558258352.0,
         "is_turnover_surge": false,
         "is_dual_bull": false,
         "is_leading_dual": false,
@@ -38634,9 +38634,9 @@
           "open": 21.3,
           "high": 21.48,
           "low": 21.12,
-          "close": 21.44,
-          "turnover": 505428983.0,
-          "hsi_close": 21944.061,
+          "close": 21.42,
+          "turnover": 558258352.0,
+          "hsi_close": 21957.551,
           "tech_close": 3.55
         }
       ]
