@@ -2,7 +2,7 @@ name: Scan HK Connect Signals
 
 on:
   schedule:
-    - cron: "35 8 * * 1-5"   # 週一至週五 UTC 08:35 (HKT 16:35 港股收市後)
+    - cron: "35 8 * * 1-5"
   workflow_dispatch:
 
 permissions:
@@ -23,6 +23,9 @@ jobs:
       - name: Install dependencies
         run: pip install yfinance pandas numpy
 
+      - name: Generate 500 HK Connect watchlist
+        run: python scripts/generate_500_watchlist.py
+
       - name: Run HK Connect scanner
         run: python scripts/build_hk_connect_scan.py
 
@@ -30,8 +33,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/hk_connect_scan.json
+          git add hk_connect_watchlist.json data/hk_connect_scan.json
           if ! git diff --staged --quiet; then
-            git commit -m "chore: update HK Connect scan JSON"
+            git commit -m "chore: update 500 HK Connect watchlist and scan JSON"
             git push
           fi
