@@ -256,11 +256,10 @@
   <table class="dash-table">
     <thead>
       <tr>
-        <th style="width:20%">現價 / 成交額</th>
-        <th style="width:20%">衝浪帶 (10/20 EMA)</th>
-        <th style="width:20%">彈床區 (支持/阻力)</th>
-        <th style="width:20%">雙重 RS 評級</th>
-        <th style="width:20%">衝浪彈床研判</th>
+        <th style="width:24%">現價 / 成交額</th>
+        <th style="width:24%">衝浪帶 (10/20 EMA)</th>
+        <th style="width:26%">彈床區 (支持/阻力)</th>
+        <th style="width:26%">衝浪彈床研判</th>
       </tr>
     </thead>
     <tbody>
@@ -268,7 +267,6 @@
         <td id="cellPrice">--</td>
         <td id="cellSurf">--</td>
         <td id="cellMacro">--</td>
-        <td id="cellDualRS">--</td>
         <td id="cellBadge" style="color:#fff;background:#64748b;">計算中...</td>
       </tr>
     </tbody>
@@ -357,7 +355,6 @@
   let scannedResults = [];
   let activeFilter = "ALL";
   let selectedSymbol = "";
-  let cachedJsonPayload = null;
 
   function formatHKD(val) {
     if (!val || isNaN(val)) return "HK$0";
@@ -735,7 +732,6 @@
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const json = await resp.json();
       if (!json || !Array.isArray(json.stocks)) throw new Error("JSON 格式缺少 stocks 陣列");
-      cachedJsonPayload = json;
       processPayload(json, true, params);
     } catch (err) {
       console.warn("讀取港股通 JSON 失敗，改用內建示範資料：", err);
@@ -805,7 +801,6 @@
     container.innerHTML = list.map(r => {
       const isSel = r.item.symbol === selectedSymbol ? "selected" : "";
       const st = r.latestState;
-      const rsTag = st.isLeadingDual ? "🔵 雙RS領先" : (st.isDualBull ? "🟢 雙重跑贏" : "觀察RS");
       return `
         <div class="stock-card ${isSel}" onclick="selectStock('${r.item.symbol}')">
           <div class="card-head">
@@ -814,8 +809,7 @@
           </div>
           <span class="sig-pill" style="background:${r.signalColor};">${r.signalLabel}</span>
           <div class="card-meta">
-            <span>${formatHKD(st.b.turnover)}${st.isTurnoverSurge ? " 🔥" : ""}</span>
-            <span>${rsTag}</span>
+            <span>成交額：${formatHKD(st.b.turnover)}${st.isTurnoverSurge ? " 🔥放量" : ""}</span>
           </div>
         </div>
       `;
@@ -939,15 +933,6 @@
     cellMacro.innerText = macroTxt;
     cellMacro.style.color = macroCol;
 
-    const statusTxt = s.isDualBull
-      ? "雙重跑贏 (雙強)"
-      : (s.hsiAboveMa ? "跑贏恆指 / 弱於科指" : (s.techAboveMa ? "跑贏科指 / 弱於恆指" : "雙重轉弱"));
-    const statusCol = s.isDualBull ? "#059669" : ((s.hsiAboveMa || s.techAboveMa) ? "#d97706" : "#e11d48");
-
-    const cellDualRS = document.getElementById('cellDualRS');
-    cellDualRS.innerText = s.isLeadingDual ? `🔵 ${statusTxt}` : statusTxt;
-    cellDualRS.style.color = s.isLeadingDual ? "#2962ff" : statusCol;
-
     const suffix = s.isMans ? "%" : "";
     document.getElementById('tblHsiVal').innerText = (s.pH !== null && s.pH !== undefined) ? Number(s.pH).toFixed(2) + suffix : "--";
     document.getElementById('tblHsiMa').innerText = s.hsiAboveMa ? "強於均線" : "弱於均線";
@@ -961,6 +946,9 @@
     document.getElementById('tblTechNh').innerText = s.nhTech ? "創高" : "-";
     document.getElementById('tblTechNh').style.color = s.nhTech ? "#00e676" : "#94a3b8";
 
+    const statusTxt = s.isDualBull
+      ? "雙重跑贏 (雙強)"
+      : (s.hsiAboveMa ? "跑贏恆指 / 弱於科指" : (s.techAboveMa ? "跑贏科指 / 弱於恆指" : "雙重轉弱"));
     const tblSum = document.getElementById('tblSummary');
     tblSum.innerText = s.isLeadingDual ? `🔵 雙重領先創高 (${statusTxt})` : statusTxt;
     tblSum.style.color = s.isLeadingDual ? "#60a5fa" : (s.isDualBull ? "#00e676" : ((s.hsiAboveMa || s.techAboveMa) ? "#fbbf24" : "#f87171"));
