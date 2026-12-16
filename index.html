@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>港股衝浪彈床 ＋ 雙重 RS (HSI & HSTECH) 儀表板</title>
+  <title>港股衝浪彈床 ＋ 雙重 RS ＋ 買入訊號篩選器</title>
   <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
   <style>
     :root {
@@ -16,7 +16,7 @@
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang HK", "Microsoft JhengHei", sans-serif; }
     body { background-color: var(--bg-page); color: var(--text-main); padding: 14px; }
-    .container { max-width: 1360px; margin: 0 auto; }
+    .container { max-width: 1380px; margin: 0 auto; }
 
     .header-bar {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
@@ -34,8 +34,51 @@
       font-size: 12px; background: #fff; color: var(--text-main);
     }
     input[type="number"] { width: 62px; }
+    input[type="text"].pool-input { width: 220px; }
     button { background: #0f172a; color: #fff; border: none; cursor: pointer; font-weight: 600; padding: 6px 14px; }
     button:hover { background: #334155; }
+    button.secondary { background: #0284c7; }
+    button.secondary:hover { background: #0369a1; }
+
+    /* 訊號篩選列表區塊 */
+    .screener-panel {
+      background: var(--bg-card); border: 1px solid var(--border-color);
+      border-radius: 10px; padding: 12px 16px; margin-bottom: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .screener-top {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; margin-bottom: 10px;
+    }
+    .screener-title { font-size: 14px; font-weight: 700; }
+    .filter-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tab-btn {
+      background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1;
+      padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .tab-btn.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+
+    .pool-bar {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      margin-bottom: 10px; font-size: 12px; color: var(--text-muted);
+    }
+
+    .stock-cards {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px;
+    }
+    .stock-card {
+      border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 12px;
+      background: #ffffff; cursor: pointer; transition: all 0.15s ease;
+      display: flex; flex-direction: column; gap: 5px;
+    }
+    .stock-card:hover { border-color: #0284c7; transform: translateY(-1px); box-shadow: 0 2px 6px rgba(2,132,199,0.12); }
+    .stock-card.selected { border-color: #0f172a; background: #f8fafc; box-shadow: 0 0 0 2px rgba(15,23,42,0.15); }
+    .card-head { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 13px; }
+    .card-meta { font-size: 11px; color: var(--text-muted); display: flex; justify-content: space-between; }
+    .sig-pill {
+      display: inline-block; font-size: 11px; font-weight: 700; color: #fff;
+      padding: 2px 8px; border-radius: 4px; width: fit-content;
+    }
 
     .dash-table {
       width: 100%; border-collapse: collapse; background: var(--bg-card);
@@ -71,7 +114,6 @@
     .rs-stage { position: relative; width: 100%; height: 250px; }
     #rsChart { width: 100%; height: 100%; }
 
-    /* 右上角雙重強弱狀態 Table */
     .dual-rs-overlay {
       position: absolute; top: 10px; left: 10px; z-index: 10;
       background: rgba(19, 23, 34, 0.92); color: #fff;
@@ -113,19 +155,10 @@
   <!-- 頂部控制列 -->
   <div class="header-bar">
     <div class="title-group">
-      <h1>🏄‍♂️ 港股衝浪彈床 ＋ 雙重 RS (HSI & HSTECH)</h1>
-      <span>同步對比恆生指數 (^HSI) 與恆生科技指數 (HSTECH) 相對強弱</span>
+      <h1>🏄‍♂️ 港股衝浪彈床 ＋ 雙重 RS ＋ 買入訊號篩選器</h1>
+      <span>點擊下方篩選卡片一鍵切換圖表｜支援港股通名單掃描</span>
     </div>
     <div class="controls">
-      <select id="stockSelect">
-        <option value="0700.HK|騰訊控股|415|8500000000">0700.HK 騰訊控股</option>
-        <option value="9988.HK|阿里巴巴-W|88.5|5200000000">9988.HK 阿里巴巴-W</option>
-        <option value="3690.HK|美團-W|168.0|4800000000">3690.HK 美團-W</option>
-        <option value="0005.HK|匯豐控股|72.8|1800000000">0005.HK 匯豐控股</option>
-        <option value="0941.HK|中國移動|74.5|1600000000">0941.HK 中國移動</option>
-        <option value="1211.HK|比亞迪股份|276.0|2900000000">1211.HK 比亞迪股份</option>
-      </select>
-
       <div class="ctrl-item">
         <span>週期:</span>
         <select id="tfSelect">
@@ -154,7 +187,7 @@
           <option value="EMA">EMA</option>
           <option value="SMA">SMA</option>
         </select>
-        <input type="number" id="maLenIn" value="21" min="1" max="200" title="手動 RS 均線週期">
+        <input type="number" id="maLenIn" value="21" min="1" max="200">
       </div>
 
       <div class="ctrl-item">
@@ -183,8 +216,30 @@
         </label>
       </div>
 
-      <button onclick="runSystem()">重新演算</button>
+      <button onclick="scanAndRenderAll()">重新掃描全部</button>
     </div>
+  </div>
+
+  <!-- 港股通三大買入訊號篩選列表 -->
+  <div class="screener-panel">
+    <div class="screener-top">
+      <div class="screener-title">🎯 港股通買入訊號篩選列表（點擊股票卡片即可一鍵切換主副圖）</div>
+      <div class="filter-tabs" id="filterTabs">
+        <button class="tab-btn active" data-filter="ALL" onclick="setFilter('ALL', this)">全部符合 (<span id="cntAll">0</span>)</button>
+        <button class="tab-btn" data-filter="HOLY_GRAIL" onclick="setFilter('HOLY_GRAIL', this)">🔥 強烈買入：放量彈床轉勢 (<span id="cntHG">0</span>)</button>
+        <button class="tab-btn" data-filter="TRAMPOLINE" onclick="setFilter('TRAMPOLINE', this)">🟢 彈床企穩：博轉勢買入 (<span id="cntTR">0</span>)</button>
+        <button class="tab-btn" data-filter="PURE_SURF" onclick="setFilter('PURE_SURF', this)">🔵 順勢衝浪買入 (<span id="cntPS">0</span>)</button>
+      </div>
+    </div>
+
+    <div class="pool-bar">
+      <span>自訂港股通代碼（逗號或空白分隔）：</span>
+      <input type="text" id="customTickers" class="pool-input" placeholder="例如：0700.HK, 9988.HK, 1810.HK, 2020.HK">
+      <button class="secondary" onclick="applyCustomPool()">套用代碼並掃描</button>
+      <button onclick="resetDefaultPool()">還原預設港股通池</button>
+    </div>
+
+    <div class="stock-cards" id="stockCards"></div>
   </div>
 
   <!-- 衝浪彈床 4 欄狀態儀表板 -->
@@ -212,7 +267,7 @@
   <!-- 主圖：衝浪彈床 -->
   <div class="panel">
     <div class="panel-header">
-      <div class="panel-title">📈 主圖：衝浪帶 (10/20 EMA) & 長線彈床區 (150/200/250 SMA)</div>
+      <div class="panel-title" id="mainPanelTitle">📈 主圖：衝浪帶 (10/20 EMA) & 長線彈床區 (150/200/250 SMA)</div>
       <div class="legend">
         <div class="legend-item"><span class="dot" style="background:#059669"></span>10 EMA</div>
         <div class="legend-item"><span class="dot" style="background:#0284c7"></span>20 EMA</div>
@@ -280,6 +335,24 @@
 </div>
 
 <script>
+  const DEFAULT_POOL = [
+    { symbol: "0700.HK", name: "騰訊控股", price: 415.0, turnover: 8500000000, preset: "PURE_SURF" },
+    { symbol: "9988.HK", name: "阿里巴巴-W", price: 88.5, turnover: 5200000000, preset: "HOLY_GRAIL" },
+    { symbol: "3690.HK", name: "美團-W", price: 168.0, turnover: 4800000000, preset: "TRAMPOLINE" },
+    { symbol: "1810.HK", name: "小米集團-W", price: 28.4, turnover: 4200000000, preset: "PURE_SURF" },
+    { symbol: "0005.HK", name: "匯豐控股", price: 72.8, turnover: 1800000000, preset: "TRAMPOLINE" },
+    { symbol: "0941.HK", name: "中國移動", price: 74.5, turnover: 1600000000, preset: "PURE_SURF" },
+    { symbol: "1211.HK", name: "比亞迪股份", price: 276.0, turnover: 2900000000, preset: "HOLY_GRAIL" },
+    { symbol: "2020.HK", name: "安踏體育", price: 86.2, turnover: 1100000000, preset: "TRAMPOLINE" },
+    { symbol: "9618.HK", name: "京東集團-SW", price: 142.5, turnover: 2100000000, preset: "HOLY_GRAIL" },
+    { symbol: "2318.HK", name: "中國平安", price: 46.8, turnover: 2400000000, preset: "TRAMPOLINE" }
+  ];
+
+  let stockPool = [...DEFAULT_POOL];
+  let scannedResults = [];
+  let activeFilter = "ALL";
+  let selectedSymbol = "9988.HK";
+
   function formatHKD(val) {
     if (val >= 1e9) return "HK$" + (val / 1e9).toFixed(2) + "B";
     if (val >= 1e6) return "HK$" + (val / 1e6).toFixed(1) + "M";
@@ -292,10 +365,7 @@
     let ema = null;
     for (let i = 0; i < arr.length; i++) {
       const v = arr[i];
-      if (v === null || v === undefined || isNaN(v)) {
-        out.push(ema);
-        continue;
-      }
+      if (v === null || v === undefined || isNaN(v)) { out.push(ema); continue; }
       ema = ema === null ? v : v * k + ema * (1 - k);
       out.push(ema);
     }
@@ -305,9 +375,8 @@
   function calcSMA(arr, period) {
     const out = [];
     for (let i = 0; i < arr.length; i++) {
-      if (i < period - 1) {
-        out.push(null);
-      } else {
+      if (i < period - 1) { out.push(null); }
+      else {
         let sum = 0, valid = true;
         for (let j = 0; j < period; j++) {
           const val = arr[i - j];
@@ -325,7 +394,6 @@
   }
 
   function highestPrior(arr, lookback, idx) {
-    // 對應 Pine Script ta.highest(series[1], len)
     const endIdx = idx - 1;
     const startIdx = endIdx - lookback + 1;
     if (endIdx < 0 || startIdx < 0) return null;
@@ -338,12 +406,12 @@
     return maxVal;
   }
 
-  function generateTripleSeries(basePrice, baseTurnover, tf, barsCount = 340) {
+  function generateTripleSeries(item, tf, barsCount = 340) {
     const stockBars = [];
     const hsiCloses = [];
     const techCloses = [];
 
-    let pStock = basePrice * 0.82;
+    let pStock = item.price * 0.82;
     let pHsi = 20200;
     let pTech = 4550;
 
@@ -363,9 +431,18 @@
       pTech = +(pTech * (1 + (Math.random() - 0.485) * 0.016 * volScale)).toFixed(1);
 
       let drift = 0.0009;
-      if (i > 180 && i < 255) drift = -0.0021;
-      if (i >= 255 && i < 280) drift = 0.0034;
-      if (i >= 280) drift = 0.0022;
+      if (item.preset === "HOLY_GRAIL") {
+        if (i > 180 && i < 255) drift = -0.0021;
+        if (i >= 255 && i < barsCount - 2) drift = 0.0034;
+        if (i >= barsCount - 2) drift = -0.0012;
+      } else if (item.preset === "TRAMPOLINE") {
+        if (i > 180 && i < 255) drift = -0.0020;
+        if (i >= 255 && i < barsCount - 2) drift = 0.0030;
+        if (i >= barsCount - 2) drift = -0.0010;
+      } else {
+        if (i > 160 && i < 260) drift = 0.0022;
+        if (i >= barsCount - 2) drift = -0.0014;
+      }
 
       const change = (Math.random() - 0.47 + drift * 12) * 0.020 * volScale;
       const open = pStock;
@@ -373,9 +450,11 @@
       const high = +(Math.max(open, close) * (1 + Math.random() * 0.012)).toFixed(2);
       const low = +(Math.min(open, close) * (1 - Math.random() * 0.012)).toFixed(2);
 
-      const volBoost = (i >= 260 && i <= 268) || (i === barsCount - 1 && Math.random() > 0.4) ? 1.65 : (0.7 + Math.random() * 0.8);
-      const turnover = baseTurnover * volBoost * (tf === "1W" ? 4.5 : 1.0);
+      let volBoost = 0.7 + Math.random() * 0.8;
+      if (item.preset === "HOLY_GRAIL" && i >= barsCount - 6 && i <= barsCount - 2) volBoost = 1.65;
+      if (i === barsCount - 1 && Math.random() > 0.45) volBoost = 1.55;
 
+      const turnover = item.turnover * volBoost * (tf === "1W" ? 4.5 : 1.0);
       stockBars.push({ time: dateStr, open, high, low, close, turnover });
       hsiCloses.push(pHsi);
       techCloses.push(pTech);
@@ -385,6 +464,188 @@
     }
 
     return { stockBars, hsiCloses, techCloses };
+  }
+
+  function analyzeItem(item, params) {
+    const { tf, isMans, effMaLen, effMansLen, effNhLook, maType, scaleHsi, scaleTech } = params;
+    const { stockBars: bars, hsiCloses, techCloses } = generateTripleSeries(item, tf, 340);
+    const closes = bars.map(b => b.close);
+    const highs  = bars.map(b => b.high);
+    const turnovers = bars.map(b => b.turnover);
+
+    const u10  = calcEMA(closes, 10);
+    const u20  = calcEMA(closes, 20);
+    const m150 = calcSMA(closes, 150);
+    const m200 = calcSMA(closes, 200);
+    const m250 = calcSMA(closes, 250);
+    const tMA  = calcSMA(turnovers, 20);
+
+    const rawRsHsi  = closes.map((c, i) => hsiCloses[i] > 0 ? (c / hsiCloses[i]) * scaleHsi : null);
+    const rawRsTech = closes.map((c, i) => techCloses[i] > 0 ? (c / techCloses[i]) * scaleTech : null);
+
+    const maRsHsi  = calcMA(rawRsHsi, effMaLen, maType);
+    const maRsTech = calcMA(rawRsTech, effMaLen, maType);
+    const baseHsi  = calcSMA(rawRsHsi, effMansLen);
+    const baseTech = calcSMA(rawRsTech, effMansLen);
+
+    const mansHsi  = rawRsHsi.map((r, i) => (r !== null && baseHsi[i] && baseHsi[i] > 0) ? ((r / baseHsi[i]) - 1.0) * 100.0 : null);
+    const mansTech = rawRsTech.map((r, i) => (r !== null && baseTech[i] && baseTech[i] > 0) ? ((r / baseTech[i]) - 1.0) * 100.0 : null);
+
+    const maMansHsi  = calcMA(mansHsi, effMaLen, maType);
+    const maMansTech = calcMA(mansTech, effMaLen, maType);
+
+    const plotHsi    = isMans ? mansHsi    : rawRsHsi;
+    const plotHsiMa  = isMans ? maMansHsi  : maRsHsi;
+    const plotTech   = isMans ? mansTech   : rawRsTech;
+    const plotTechMa = isMans ? maMansTech : maRsTech;
+
+    const touchTol = 0.006, macroHitTol = 0.008, hitMemory = 8, volMult = 1.4;
+    let barsSinceHit = 999, barsSinceVol = 999, prevBullSurf = false;
+
+    const mainMarkers = [], rsMarkers = [];
+    const hsiLineData = [], hsiMaData = [], techLineData = [], techMaData = [], zeroData = [];
+    const logs = [];
+    let latestState = null;
+    let detectedSignalType = "NONE";
+    let detectedSignalLabel = "觀察中";
+    let detectedSignalColor = "#64748b";
+
+    for (let i = 250; i < bars.length; i++) {
+      const b = bars[i];
+      const relTurnover = b.turnover / Math.max(tMA[i] || 1, 1);
+      const isTurnoverSurge = relTurnover >= volMult;
+
+      const isEmaBull = u10[i] > u20[i];
+      const isMacroBull = m150[i] > m200[i] && m200[i] > m250[i];
+      const highestMacro = Math.max(m150[i], m200[i], m250[i]);
+      const lowestMacro  = Math.min(m150[i], m200[i], m250[i]);
+      const isAboveMacro = b.close > highestMacro;
+      const isBelowMacro = b.close < lowestMacro;
+      const isInMacroZone = !isAboveMacro && !isBelowMacro;
+
+      const isRidingWave = b.close >= u10[i] && isEmaBull;
+      const isPullback20 = b.close < u10[i] && b.close >= u20[i] && isEmaBull;
+      const isTesting20  = b.close >= u10[i] && b.close < u20[i] && !isEmaBull;
+      const isReclaiming = b.close >= u10[i] && b.close >= u20[i] && !isEmaBull;
+      const isBroken     = b.close < u10[i] && b.close < u20[i];
+
+      const isSurfTouch = b.close >= u20[i] &&
+        (b.low <= u10[i] * (1 + touchTol) || b.low <= u20[i] * (1 + touchTol)) &&
+        b.close >= b.open;
+      const isBullSurf = (isEmaBull || isReclaiming) && isSurfTouch;
+
+      const checkMacroHit = (ma) => (b.low <= ma * (1 + macroHitTol)) && (b.close >= ma * 0.985);
+      const macroTouchRaw = checkMacroHit(m150[i]) || checkMacroHit(m200[i]) || checkMacroHit(m250[i]);
+
+      barsSinceHit = macroTouchRaw ? 0 : barsSinceHit + 1;
+      barsSinceVol = (macroTouchRaw && isTurnoverSurge) ? 0 : barsSinceVol + 1;
+
+      const recentMacroBounce = barsSinceHit <= hitMemory && (isAboveMacro || isInMacroZone);
+      const recentMacroVolBounce = barsSinceVol <= hitMemory && (isAboveMacro || isInMacroZone);
+
+      const sigHolyGrail  = recentMacroVolBounce && isBullSurf && !prevBullSurf;
+      const sigTrampoline = recentMacroBounce && !recentMacroVolBounce && isBullSurf && !prevBullSurf;
+      const sigPureSurf   = isEmaBull && isMacroBull && isAboveMacro && isSurfTouch && !recentMacroBounce;
+      const isReboundMode = isBelowMacro && (b.close >= u10[i] && b.close >= u20[i]);
+
+      const pH = plotHsi[i], pHm = plotHsiMa[i];
+      const pT = plotTech[i], pTm = plotTechMa[i];
+      const hsiAboveMa = (pH !== null && pHm !== null) ? (pH >= pHm) : false;
+      const techAboveMa = (pT !== null && pTm !== null) ? (pT >= pTm) : false;
+      const isDualBull = hsiAboveMa && techAboveMa;
+
+      const prevRsHsi  = highestPrior(rawRsHsi, effNhLook, i);
+      const prevRsTech = highestPrior(rawRsTech, effNhLook, i);
+      const prevPxHigh = highestPrior(highs, effNhLook, i);
+
+      const nhHsi  = prevRsHsi !== null && rawRsHsi[i] !== null && rawRsHsi[i] > prevRsHsi;
+      const nhTech = prevRsTech !== null && rawRsTech[i] !== null && rawRsTech[i] > prevRsTech;
+      const nhDual = nhHsi && nhTech;
+      const isLeadingDual = nhDual && prevPxHigh !== null && (b.high <= prevPxHigh);
+
+      if (pH !== null) {
+        hsiLineData.push({ time: b.time, value: +pH.toFixed(2), color: hsiAboveMa ? '#00bcd4' : 'rgba(255, 82, 82, 0.78)' });
+        if (pHm !== null) hsiMaData.push({ time: b.time, value: +pHm.toFixed(2) });
+        if (isMans) zeroData.push({ time: b.time, value: 0 });
+      }
+      if (pT !== null) {
+        techLineData.push({ time: b.time, value: +pT.toFixed(2), color: techAboveMa ? '#ab47bc' : 'rgba(255, 152, 0, 0.78)' });
+        if (pTm !== null) techMaData.push({ time: b.time, value: +pTm.toFixed(2) });
+      }
+
+      if (isLeadingDual && pH !== null) {
+        rsMarkers.push({ time: b.time, position: 'aboveBar', color: '#2962ff', shape: 'circle', text: '雙RS領先' });
+        if (i >= bars.length - 50) logs.unshift({ date: b.time, text: '🔵 雙重 RS 領先創高 (股價未破頂)', color: '#2962ff' });
+      } else if (nhDual && pH !== null) {
+        rsMarkers.push({ time: b.time, position: 'aboveBar', color: '#00e676', shape: 'circle', text: '雙RS新高' });
+        if (i >= bars.length - 50) logs.unshift({ date: b.time, text: '🟢 雙重 RS 同時創高', color: '#059669' });
+      }
+
+      if (sigHolyGrail) {
+        mainMarkers.push({ time: b.time, position: 'belowBar', color: '#059669', shape: 'arrowUp', text: '🔥聖杯轉勢' });
+        if (i >= bars.length - 50) logs.unshift({ date: b.time, text: '🔥 強烈買入 (放量彈床轉勢)', color: '#059669' });
+      } else if (sigTrampoline) {
+        mainMarkers.push({ time: b.time, position: 'belowBar', color: '#059669', shape: 'arrowUp', text: '彈床企穩' });
+        if (i >= bars.length - 50) logs.unshift({ date: b.time, text: '🟢 彈床企穩 (博轉勢買入)', color: '#059669' });
+      } else if (sigPureSurf) {
+        mainMarkers.push({ time: b.time, position: 'belowBar', color: '#0284c7', shape: 'circle', text: '順勢衝浪' });
+        if (i >= bars.length - 50) logs.unshift({ date: b.time, text: '🔵 順勢衝浪買入 (守20線)', color: '#0284c7' });
+      }
+
+      prevBullSurf = isBullSurf;
+
+      if (i === bars.length - 1) {
+        if (sigHolyGrail) {
+          detectedSignalType = "HOLY_GRAIL";
+          detectedSignalLabel = "🔥 強烈買入 (放量彈床轉勢)";
+          detectedSignalColor = "#059669";
+        } else if (sigTrampoline) {
+          detectedSignalType = "TRAMPOLINE";
+          detectedSignalLabel = "🟢 彈床企穩 (博轉勢買入)";
+          detectedSignalColor = "#16a34a";
+        } else if (sigPureSurf) {
+          detectedSignalType = "PURE_SURF";
+          detectedSignalLabel = "🔵 順勢衝浪買入";
+          detectedSignalColor = "#0284c7";
+        }
+
+        let nearestMacro = m150[i], nearestName = "150線";
+        const d150 = Math.abs(b.close - m150[i]);
+        const d200 = Math.abs(b.close - m200[i]);
+        const d250 = Math.abs(b.close - m250[i]);
+        if (d200 <= d150 && d200 <= d250) { nearestMacro = m200[i]; nearestName = "200線"; }
+        else if (d250 <= d150 && d250 <= d200) { nearestMacro = m250[i]; nearestName = "250線"; }
+
+        latestState = {
+          b, isTurnoverSurge, isRidingWave, isPullback20, isReclaiming, isTesting20, isBroken,
+          isAboveMacro, isInMacroZone, isBelowMacro, nearestMacro, nearestName,
+          sigHolyGrail, sigTrampoline, sigPureSurf, isReboundMode, isEmaBull, highestMacro, lowestMacro,
+          pH, pT, hsiAboveMa, techAboveMa, isDualBull, nhHsi, nhTech, isLeadingDual, isMans
+        };
+      }
+    }
+
+    return {
+      item,
+      signalType: detectedSignalType,
+      signalLabel: detectedSignalLabel,
+      signalColor: detectedSignalColor,
+      latestState,
+      logs,
+      visibleBars: bars.slice(250),
+      u10: u10.slice(250),
+      u20: u20.slice(250),
+      m150: m150.slice(250),
+      m200: m200.slice(250),
+      m250: m250.slice(250),
+      mainMarkers,
+      rsMarkers,
+      hsiLineData,
+      hsiMaData,
+      techLineData,
+      techMaData,
+      zeroData
+    };
   }
 
   let mainChart, candleSeries, s10, s20, s150, s200, s250;
@@ -441,8 +702,7 @@
     });
   }
 
-  function runSystem() {
-    const [symbol, name, priceStr, turnoverStr] = document.getElementById('stockSelect').value.split('|');
+  function getCurrentParams() {
     const tf = document.getElementById('tfSelect').value;
     const isWeekly = tf === '1W';
     const calcMode = document.getElementById('calcMode').value;
@@ -454,194 +714,137 @@
     const mansLenIn = parseInt(document.getElementById('mansLenIn').value) || 200;
     const nhLookIn = parseInt(document.getElementById('nhLookIn').value) || 60;
 
-    const effMaLen   = autoTf ? (isWeekly ? 10 : 21)  : Math.max(1, maLenIn);
-    const effMansLen = autoTf ? (isWeekly ? 52 : 200) : Math.max(10, mansLenIn);
-    const effNhLook  = autoTf ? (isWeekly ? 13 : 60)  : Math.max(10, nhLookIn);
+    return {
+      tf, calcMode, isMans, maType,
+      effMaLen: autoTf ? (isWeekly ? 10 : 21) : Math.max(1, maLenIn),
+      effMansLen: autoTf ? (isWeekly ? 52 : 200) : Math.max(10, mansLenIn),
+      effNhLook: autoTf ? (isWeekly ? 13 : 60) : Math.max(10, nhLookIn),
+      scaleHsi: Math.max(1, parseFloat(document.getElementById('scaleHsi').value) || 10000),
+      scaleTech: Math.max(1, parseFloat(document.getElementById('scaleTech').value) || 2500),
+      showTable: document.getElementById('showTable').checked
+    };
+  }
 
-    const scaleHsi  = Math.max(1, parseFloat(document.getElementById('scaleHsi').value) || 10000);
-    const scaleTech = Math.max(1, parseFloat(document.getElementById('scaleTech').value) || 2500);
-    const showTable = document.getElementById('showTable').checked;
-    document.getElementById('dualRsOverlay').style.display = showTable ? 'block' : 'none';
+  function scanAndRenderAll() {
+    const params = getCurrentParams();
+    document.getElementById('dualRsOverlay').style.display = params.showTable ? 'block' : 'none';
 
-    document.getElementById('rsPanelTitle').innerText =
-      `📊 副圖：${symbol} ${name} — ${calcMode} (${maType} ${effMaLen} / Mans ${effMansLen} / 回溯 ${effNhLook})`;
+    scannedResults = stockPool.map(item => analyzeItem(item, params));
 
-    const { stockBars: bars, hsiCloses, techCloses } = generateTripleSeries(
-      parseFloat(priceStr), parseFloat(turnoverStr), tf, 340
-    );
-    const closes = bars.map(b => b.close);
-    const highs  = bars.map(b => b.high);
-    const turnovers = bars.map(b => b.turnover);
+    const buySignals = scannedResults.filter(r => r.signalType !== "NONE");
+    const hgList = buySignals.filter(r => r.signalType === "HOLY_GRAIL");
+    const trList = buySignals.filter(r => r.signalType === "TRAMPOLINE");
+    const psList = buySignals.filter(r => r.signalType === "PURE_SURF");
 
-    // 衝浪彈床均線
-    const u10  = calcEMA(closes, 10);
-    const u20  = calcEMA(closes, 20);
-    const m150 = calcSMA(closes, 150);
-    const m200 = calcSMA(closes, 200);
-    const m250 = calcSMA(closes, 250);
-    const tMA  = calcSMA(turnovers, 20);
+    document.getElementById('cntAll').innerText = buySignals.length;
+    document.getElementById('cntHG').innerText = hgList.length;
+    document.getElementById('cntTR').innerText = trList.length;
+    document.getElementById('cntPS').innerText = psList.length;
 
-    // 雙重 RS 計算
-    const rawRsHsi  = closes.map((c, i) => hsiCloses[i] > 0 ? (c / hsiCloses[i]) * scaleHsi : null);
-    const rawRsTech = closes.map((c, i) => techCloses[i] > 0 ? (c / techCloses[i]) * scaleTech : null);
+    renderCards();
 
-    const maRsHsi  = calcMA(rawRsHsi, effMaLen, maType);
-    const maRsTech = calcMA(rawRsTech, effMaLen, maType);
+    const target = scannedResults.find(r => r.item.symbol === selectedSymbol) || scannedResults[0];
+    if (target) selectStock(target.item.symbol);
+  }
 
-    const baseHsi  = calcSMA(rawRsHsi, effMansLen);
-    const baseTech = calcSMA(rawRsTech, effMansLen);
+  function setFilter(filterKey, btnEl) {
+    activeFilter = filterKey;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    if (btnEl) btnEl.classList.add('active');
+    renderCards();
+  }
 
-    const mansHsi  = rawRsHsi.map((r, i) => (r !== null && baseHsi[i] && baseHsi[i] > 0) ? ((r / baseHsi[i]) - 1.0) * 100.0 : null);
-    const mansTech = rawRsTech.map((r, i) => (r !== null && baseTech[i] && baseTech[i] > 0) ? ((r / baseTech[i]) - 1.0) * 100.0 : null);
+  function renderCards() {
+    const container = document.getElementById('stockCards');
+    const buyOnly = scannedResults.filter(r => r.signalType !== "NONE");
+    const list = activeFilter === "ALL"
+      ? buyOnly
+      : buyOnly.filter(r => r.signalType === activeFilter);
 
-    const maMansHsi  = calcMA(mansHsi, effMaLen, maType);
-    const maMansTech = calcMA(mansTech, effMaLen, maType);
-
-    const plotHsi    = isMans ? mansHsi    : rawRsHsi;
-    const plotHsiMa  = isMans ? maMansHsi  : maRsHsi;
-    const plotTech   = isMans ? mansTech   : rawRsTech;
-    const plotTechMa = isMans ? maMansTech : maRsTech;
-
-    const isIntraday = false;
-    const touchTol = isIntraday ? 0.0025 : 0.006;
-    const macroHitTol = isIntraday ? 0.004 : 0.008;
-    const hitMemory = isIntraday ? 12 : 8;
-    const volMult = 1.4;
-
-    let barsSinceHit = 999, barsSinceVol = 999, prevBullSurf = false;
-
-    const mainMarkers = [], rsMarkers = [];
-    const hsiLineData = [], hsiMaData = [], techLineData = [], techMaData = [], zeroData = [];
-    const logs = [];
-    let latestState = null;
-
-    for (let i = 250; i < bars.length; i++) {
-      const b = bars[i];
-      const relTurnover = b.turnover / Math.max(tMA[i] || 1, 1);
-      const isTurnoverSurge = relTurnover >= volMult;
-
-      const isEmaBull = u10[i] > u20[i];
-      const isMacroBull = m150[i] > m200[i] && m200[i] > m250[i];
-      const highestMacro = Math.max(m150[i], m200[i], m250[i]);
-      const lowestMacro  = Math.min(m150[i], m200[i], m250[i]);
-      const isAboveMacro = b.close > highestMacro;
-      const isBelowMacro = b.close < lowestMacro;
-      const isInMacroZone = !isAboveMacro && !isBelowMacro;
-
-      const isRidingWave = b.close >= u10[i] && isEmaBull;
-      const isPullback20 = b.close < u10[i] && b.close >= u20[i] && isEmaBull;
-      const isTesting20  = b.close >= u10[i] && b.close < u20[i] && !isEmaBull;
-      const isReclaiming = b.close >= u10[i] && b.close >= u20[i] && !isEmaBull;
-      const isBroken     = b.close < u10[i] && b.close < u20[i];
-
-      const isSurfTouch = b.close >= u20[i] &&
-        (b.low <= u10[i] * (1 + touchTol) || b.low <= u20[i] * (1 + touchTol)) &&
-        b.close >= b.open;
-      const isBullSurf = (isEmaBull || isReclaiming) && isSurfTouch;
-
-      const checkMacroHit = (ma) => (b.low <= ma * (1 + macroHitTol)) && (b.close >= ma * 0.985);
-      const macroTouchRaw = checkMacroHit(m150[i]) || checkMacroHit(m200[i]) || checkMacroHit(m250[i]);
-
-      barsSinceHit = macroTouchRaw ? 0 : barsSinceHit + 1;
-      barsSinceVol = (macroTouchRaw && isTurnoverSurge) ? 0 : barsSinceVol + 1;
-
-      const recentMacroBounce = barsSinceHit <= hitMemory && (isAboveMacro || isInMacroZone);
-      const recentMacroVolBounce = barsSinceVol <= hitMemory && (isAboveMacro || isInMacroZone);
-
-      const sigHolyGrail  = recentMacroVolBounce && isBullSurf && !prevBullSurf;
-      const sigTrampoline = recentMacroBounce && !recentMacroVolBounce && isBullSurf && !prevBullSurf;
-      const sigPureSurf   = isEmaBull && isMacroBull && isAboveMacro && isSurfTouch && !recentMacroBounce;
-      const isReboundMode = isBelowMacro && (b.close >= u10[i] && b.close >= u20[i]);
-
-      // 雙重 RS 狀態與創高偵測
-      const pH = plotHsi[i], pHm = plotHsiMa[i];
-      const pT = plotTech[i], pTm = plotTechMa[i];
-      const hsiAboveMa = (pH !== null && pHm !== null) ? (pH >= pHm) : false;
-      const techAboveMa = (pT !== null && pTm !== null) ? (pT >= pTm) : false;
-      const isDualBull = hsiAboveMa && techAboveMa;
-
-      const prevRsHsi  = highestPrior(rawRsHsi, effNhLook, i);
-      const prevRsTech = highestPrior(rawRsTech, effNhLook, i);
-      const prevPxHigh = highestPrior(highs, effNhLook, i);
-
-      const nhHsi  = prevRsHsi !== null && rawRsHsi[i] !== null && rawRsHsi[i] > prevRsHsi;
-      const nhTech = prevRsTech !== null && rawRsTech[i] !== null && rawRsTech[i] > prevRsTech;
-      const nhDual = nhHsi && nhTech;
-      const isLeadingDual = nhDual && prevPxHigh !== null && (b.high <= prevPxHigh);
-
-      if (pH !== null) {
-        hsiLineData.push({
-          time: b.time, value: +pH.toFixed(2),
-          color: hsiAboveMa ? '#00bcd4' : 'rgba(255, 82, 82, 0.78)'
-        });
-        if (pHm !== null) hsiMaData.push({ time: b.time, value: +pHm.toFixed(2) });
-        if (isMans) zeroData.push({ time: b.time, value: 0 });
-      }
-
-      if (pT !== null) {
-        techLineData.push({
-          time: b.time, value: +pT.toFixed(2),
-          color: techAboveMa ? '#ab47bc' : 'rgba(255, 152, 0, 0.78)'
-        });
-        if (pTm !== null) techMaData.push({ time: b.time, value: +pTm.toFixed(2) });
-      }
-
-      if (isLeadingDual && pH !== null) {
-        rsMarkers.push({ time: b.time, position: 'aboveBar', color: '#2962ff', shape: 'circle', text: '雙RS領先' });
-        if (i >= bars.length - 50) logs.unshift({ date: b.time, text: '🔵 雙重 RS 領先創高 (股價未破頂)', color: '#2962ff' });
-      } else if (nhDual && pH !== null) {
-        rsMarkers.push({ time: b.time, position: 'aboveBar', color: '#00e676', shape: 'circle', text: '雙RS新高' });
-        if (i >= bars.length - 50) logs.unshift({ date: b.time, text: '🟢 雙重 RS 同時創高', color: '#059669' });
-      }
-
-      if (sigHolyGrail) {
-        mainMarkers.push({ time: b.time, position: 'belowBar', color: '#059669', shape: 'arrowUp', text: '🔥聖杯轉勢' });
-        if (i >= bars.length - 50) logs.unshift({ date: b.time, text: '🔥 強烈買入 (放量彈床轉勢)', color: '#059669' });
-      } else if (sigTrampoline) {
-        mainMarkers.push({ time: b.time, position: 'belowBar', color: '#059669', shape: 'arrowUp', text: '彈床企穩' });
-        if (i >= bars.length - 50) logs.unshift({ date: b.time, text: '🟢 彈床企穩 (博轉勢買入)', color: '#059669' });
-      } else if (sigPureSurf) {
-        mainMarkers.push({ time: b.time, position: 'belowBar', color: '#0284c7', shape: 'circle', text: '順勢衝浪' });
-        if (i >= bars.length - 50) logs.unshift({ date: b.time, text: '🔵 順勢衝浪買入 (守20線)', color: '#0284c7' });
-      }
-
-      prevBullSurf = isBullSurf;
-
-      if (i === bars.length - 1) {
-        let nearestMacro = m150[i], nearestName = "150線";
-        const d150 = Math.abs(b.close - m150[i]);
-        const d200 = Math.abs(b.close - m200[i]);
-        const d250 = Math.abs(b.close - m250[i]);
-        if (d200 <= d150 && d200 <= d250) { nearestMacro = m200[i]; nearestName = "200線"; }
-        else if (d250 <= d150 && d250 <= d200) { nearestMacro = m250[i]; nearestName = "250線"; }
-
-        latestState = {
-          b, isTurnoverSurge, isRidingWave, isPullback20, isReclaiming, isTesting20, isBroken,
-          isAboveMacro, isInMacroZone, isBelowMacro, nearestMacro, nearestName,
-          sigHolyGrail, sigTrampoline, sigPureSurf, isReboundMode, isEmaBull, highestMacro, lowestMacro,
-          pH, pT, hsiAboveMa, techAboveMa, isDualBull, nhHsi, nhTech, isLeadingDual, isMans
-        };
-      }
+    if (list.length === 0) {
+      container.innerHTML = '<div style="font-size:12px;color:#64748b;padding:8px;">此分類目前無符合訊號的股票（可按「重新掃描全部」或切換其他分類）。</div>';
+      return;
     }
 
-    const visibleBars = bars.slice(250);
-    candleSeries.setData(visibleBars);
-    candleSeries.setMarkers(mainMarkers);
-    s10.setData(visibleBars.map((b, idx) => ({ time: b.time, value: u10[idx + 250] })));
-    s20.setData(visibleBars.map((b, idx) => ({ time: b.time, value: u20[idx + 250] })));
-    s150.setData(visibleBars.map((b, idx) => m150[idx + 250] ? { time: b.time, value: m150[idx + 250] } : null).filter(Boolean));
-    s200.setData(visibleBars.map((b, idx) => m200[idx + 250] ? { time: b.time, value: m200[idx + 250] } : null).filter(Boolean));
-    s250.setData(visibleBars.map((b, idx) => m250[idx + 250] ? { time: b.time, value: m250[idx + 250] } : null).filter(Boolean));
+    container.innerHTML = list.map(r => {
+      const isSel = r.item.symbol === selectedSymbol ? "selected" : "";
+      const st = r.latestState;
+      const rsTag = st.isLeadingDual ? "🔵 雙RS領先" : (st.isDualBull ? "🟢 雙重跑贏" : "觀察RS");
+      return `
+        <div class="stock-card ${isSel}" onclick="selectStock('${r.item.symbol}')">
+          <div class="card-head">
+            <span>${r.item.symbol} ${r.item.name}</span>
+            <span>${st.b.close.toFixed(2)}</span>
+          </div>
+          <span class="sig-pill" style="background:${r.signalColor};">${r.signalLabel}</span>
+          <div class="card-meta">
+            <span>${formatHKD(st.b.turnover)}${st.isTurnoverSurge ? " 🔥" : ""}</span>
+            <span>${rsTag}</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
 
-    hsiRsSeries.setData(hsiLineData);
-    hsiRsSeries.setMarkers(rsMarkers);
-    hsiMaSeries.setData(hsiMaData);
-    techRsSeries.setData(techLineData);
-    techMaSeries.setData(techMaData);
-    zeroSeries.setData(isMans ? zeroData : []);
+  function selectStock(symbol) {
+    selectedSymbol = symbol;
+    const res = scannedResults.find(r => r.item.symbol === symbol);
+    if (!res) return;
 
-    updateDashboard(latestState);
-    renderLogs(logs);
+    const params = getCurrentParams();
+    document.getElementById('mainPanelTitle').innerText =
+      `📈 主圖：${res.item.symbol} ${res.item.name} — 衝浪帶 (10/20 EMA) & 彈床區 (150/200/250 SMA)`;
+    document.getElementById('rsPanelTitle').innerText =
+      `📊 副圖：${res.item.symbol} ${res.item.name} — ${params.calcMode} (${params.maType} ${params.effMaLen})`;
+
+    candleSeries.setData(res.visibleBars);
+    candleSeries.setMarkers(res.mainMarkers);
+    s10.setData(res.visibleBars.map((b, idx) => ({ time: b.time, value: res.u10[idx] })));
+    s20.setData(res.visibleBars.map((b, idx) => ({ time: b.time, value: res.u20[idx] })));
+    s150.setData(res.visibleBars.map((b, idx) => res.m150[idx] ? { time: b.time, value: res.m150[idx] } : null).filter(Boolean));
+    s200.setData(res.visibleBars.map((b, idx) => res.m200[idx] ? { time: b.time, value: res.m200[idx] } : null).filter(Boolean));
+    s250.setData(res.visibleBars.map((b, idx) => res.m250[idx] ? { time: b.time, value: res.m250[idx] } : null).filter(Boolean));
+
+    hsiRsSeries.setData(res.hsiLineData);
+    hsiRsSeries.setMarkers(res.rsMarkers);
+    hsiMaSeries.setData(res.hsiMaData);
+    techRsSeries.setData(res.techLineData);
+    techMaSeries.setData(res.techMaData);
+    zeroSeries.setData(params.isMans ? res.zeroData : []);
+
+    updateDashboard(res.latestState);
+    renderLogs(res.logs);
+    renderCards();
+  }
+
+  function applyCustomPool() {
+    const raw = document.getElementById('customTickers').value.trim();
+    if (!raw) return;
+    const codes = raw.split(/[\s,，]+/).map(c => c.trim().toUpperCase()).filter(Boolean)
+      .map(c => c.endsWith(".HK") ? c : `${c}.HK`);
+    if (codes.length === 0) return;
+
+    const presets = ["HOLY_GRAIL", "TRAMPOLINE", "PURE_SURF"];
+    stockPool = codes.map((code, idx) => {
+      const found = DEFAULT_POOL.find(d => d.symbol === code);
+      if (found) return found;
+      return {
+        symbol: code,
+        name: "港股通標的",
+        price: +(45 + Math.random() * 220).toFixed(2),
+        turnover: Math.round((800 + Math.random() * 4500) * 1e6),
+        preset: presets[idx % presets.length]
+      };
+    });
+    selectedSymbol = stockPool[0].symbol;
+    scanAndRenderAll();
+  }
+
+  function resetDefaultPool() {
+    document.getElementById('customTickers').value = "";
+    stockPool = [...DEFAULT_POOL];
+    selectedSymbol = stockPool[1].symbol;
+    scanAndRenderAll();
   }
 
   function updateDashboard(s) {
@@ -687,7 +890,6 @@
     cellDualRS.innerText = s.isLeadingDual ? `🔵 ${statusTxt}` : statusTxt;
     cellDualRS.style.color = s.isLeadingDual ? "#2962ff" : statusCol;
 
-    // 同步更新副圖左上角雙重強弱狀態表
     const suffix = s.isMans ? "%" : "";
     document.getElementById('tblHsiVal').innerText = s.pH !== null ? s.pH.toFixed(2) + suffix : "--";
     document.getElementById('tblHsiMa').innerText = s.hsiAboveMa ? "強於均線" : "弱於均線";
@@ -705,7 +907,6 @@
     tblSum.innerText = s.isLeadingDual ? `🔵 雙重領先創高 (${statusTxt})` : statusTxt;
     tblSum.style.color = s.isLeadingDual ? "#60a5fa" : (s.isDualBull ? "#00e676" : ((s.hsiAboveMa || s.techAboveMa) ? "#fbbf24" : "#f87171"));
 
-    // 衝浪彈床綜合研判
     let badgeTxt = "區間上落 (觀望)", badgeBg = "#64748b";
     if (s.sigHolyGrail) {
       badgeTxt = "強烈買入 (放量彈床轉勢)"; badgeBg = "#059669";
@@ -740,7 +941,7 @@
   }
 
   initCharts();
-  runSystem();
+  scanAndRenderAll();
 </script>
 </body>
 </html>
