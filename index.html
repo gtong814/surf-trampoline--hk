@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>港股衝浪彈床 ＋ 雙重 RS ＋ 港股通 JSON 篩選器</title>
+  <title>港股衝浪彈床 ＋ 港股通 JSON 篩選器</title>
   <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
   <style>
     :root {
@@ -33,8 +33,7 @@
       padding: 5px 9px; border: 1px solid var(--border-color); border-radius: 6px;
       font-size: 12px; background: #fff; color: var(--text-main);
     }
-    input[type="number"] { width: 62px; }
-    input[type="text"].path-input { width: 210px; }
+    input[type="text"].path-input { width: 220px; }
     button { background: #0f172a; color: #fff; border: none; cursor: pointer; font-weight: 600; padding: 6px 14px; }
     button:hover { background: #334155; }
     button.secondary { background: #0284c7; }
@@ -112,26 +111,8 @@
     .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11px; color: var(--text-muted); }
     .legend-item { display: flex; align-items: center; gap: 5px; }
     .dot { width: 10px; height: 3px; border-radius: 2px; display: inline-block; }
-    .circle-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 
-    #mainChart { width: 100%; height: 390px; }
-    .rs-stage { position: relative; width: 100%; height: 250px; }
-    #rsChart { width: 100%; height: 100%; }
-
-    .dual-rs-overlay {
-      position: absolute; top: 10px; left: 10px; z-index: 10;
-      background: rgba(19, 23, 34, 0.92); color: #fff;
-      border: 1px solid rgba(148, 163, 184, 0.4); border-radius: 6px;
-      font-size: 11px; overflow: hidden; min-width: 245px;
-    }
-    .dual-rs-overlay table { width: 100%; border-collapse: collapse; }
-    .dual-rs-overlay th, .dual-rs-overlay td {
-      padding: 4px 7px; border-bottom: 1px solid rgba(148, 163, 184, 0.2);
-      border-right: 1px solid rgba(148, 163, 184, 0.2); text-align: center;
-    }
-    .dual-rs-overlay th:last-child, .dual-rs-overlay td:last-child { border-right: none; }
-    .dual-rs-overlay tr:last-child td { border-bottom: none; }
-    .dual-rs-overlay th { background: rgba(30, 41, 59, 0.95); color: #e2e8f0; font-weight: 600; }
+    #mainChart { width: 100%; height: 480px; }
 
     .signal-log {
       background: var(--bg-card); border: 1px solid var(--border-color);
@@ -148,9 +129,7 @@
       .dash-table, .dash-table tbody, .dash-table tr, .dash-table th, .dash-table td { display: block; width: 100%; }
       .dash-table thead { display: none; }
       .dash-table td { border-right: none; border-bottom: 1px solid var(--border-color); }
-      #mainChart { height: 310px; }
-      .rs-stage { height: 220px; }
-      .dual-rs-overlay { display: none; }
+      #mainChart { height: 360px; }
     }
   </style>
 </head>
@@ -159,67 +138,17 @@
   <!-- 頂部控制列 -->
   <div class="header-bar">
     <div class="title-group">
-      <h1>🏄‍♂️ 港股衝浪彈床 ＋ 雙重 RS ＋ 港股通 JSON 篩選器</h1>
-      <span>優先讀取 GitHub Actions 產出之港股通 JSON｜點選卡片一鍵切換主副圖</span>
+      <h1>🏄‍♂️ 港股衝浪彈床 ＋ 港股通 JSON 篩選器</h1>
+      <span>優先讀取 GitHub Actions 產出之港股通 JSON｜點選卡片一鍵切換看圖</span>
     </div>
     <div class="controls">
       <div class="ctrl-item">
-        <span>週期:</span>
-        <select id="tfSelect">
+        <span>示範週期:</span>
+        <select id="tfSelect" onchange="loadScanJson()">
           <option value="1D">日線 (1D)</option>
           <option value="1W">週線 (1W)</option>
         </select>
       </div>
-
-      <div class="ctrl-item">
-        <span>模式:</span>
-        <select id="calcMode">
-          <option value="Mansfield RS (零軸震盪)">Mansfield RS (零軸震盪)</option>
-          <option value="RS Line (標準比率)">RS Line (標準比率)</option>
-        </select>
-      </div>
-
-      <div class="ctrl-item">
-        <label style="display:flex;align-items:center;gap:3px;cursor:pointer;">
-          <input type="checkbox" id="autoTf" checked> 自動週期參數
-        </label>
-      </div>
-
-      <div class="ctrl-item">
-        <span>均線:</span>
-        <select id="maType">
-          <option value="EMA">EMA</option>
-          <option value="SMA">SMA</option>
-        </select>
-        <input type="number" id="maLenIn" value="21" min="1" max="200">
-      </div>
-
-      <div class="ctrl-item">
-        <span>Mans週期:</span>
-        <input type="number" id="mansLenIn" value="200" min="10" max="300">
-      </div>
-
-      <div class="ctrl-item">
-        <span>創高回溯:</span>
-        <input type="number" id="nhLookIn" value="60" min="10" max="250">
-      </div>
-
-      <div class="ctrl-item">
-        <span>HSI倍:</span>
-        <input type="number" id="scaleHsi" value="10000" min="1" step="100">
-      </div>
-
-      <div class="ctrl-item">
-        <span>科指倍:</span>
-        <input type="number" id="scaleTech" value="2500" min="1" step="100">
-      </div>
-
-      <div class="ctrl-item">
-        <label style="display:flex;align-items:center;gap:3px;cursor:pointer;">
-          <input type="checkbox" id="showTable" checked> 雙重狀態表
-        </label>
-      </div>
-
       <button onclick="loadScanJson()">重新讀取 JSON</button>
     </div>
   </div>
@@ -227,7 +156,7 @@
   <!-- 港股通三大買入訊號篩選列表 -->
   <div class="screener-panel">
     <div class="screener-top">
-      <div class="screener-title">🎯 港股通買入訊號篩選列表（點擊股票卡片即可一鍵切換主副圖）</div>
+      <div class="screener-title">🎯 港股通買入訊號篩選列表（點擊股票卡片即可一鍵切換圖表）</div>
       <div class="filter-tabs" id="filterTabs">
         <button class="tab-btn active" data-filter="ALL" onclick="setFilter('ALL', this)">全部符合 (<span id="cntAll">0</span>)</button>
         <button class="tab-btn" data-filter="HOLY_GRAIL" onclick="setFilter('HOLY_GRAIL', this)">🔥 強烈買入：放量彈床轉勢 (<span id="cntHG">0</span>)</button>
@@ -287,57 +216,9 @@
     <div id="mainChart"></div>
   </div>
 
-  <!-- 副圖：雙重 RS (HSI & HSTECH) -->
-  <div class="panel">
-    <div class="panel-header">
-      <div class="panel-title" id="rsPanelTitle">📊 副圖：港股雙重 Relative Strength (HSI & HSTECH)</div>
-      <div class="legend">
-        <div class="legend-item"><span class="dot" style="background:#00bcd4;height:3px;"></span>HSI RS (強)</div>
-        <div class="legend-item"><span class="dot" style="background:#ff5252;height:3px;"></span>HSI RS (弱)</div>
-        <div class="legend-item"><span class="dot" style="background:#ab47bc;height:3px;"></span>HSTECH RS (強)</div>
-        <div class="legend-item"><span class="dot" style="background:#ff9800;height:3px;"></span>HSTECH RS (弱)</div>
-        <div class="legend-item"><span class="circle-dot" style="background:#2962ff;"></span>雙重 RS 領先創高 (Blue Dot)</div>
-        <div class="legend-item"><span class="circle-dot" style="background:#00e676;"></span>雙重 RS 同步創高</div>
-      </div>
-    </div>
-    <div class="rs-stage">
-      <div id="rsChart"></div>
-      <div class="dual-rs-overlay" id="dualRsOverlay">
-        <table>
-          <thead>
-            <tr>
-              <th>基準</th>
-              <th>RS 數值</th>
-              <th>均線狀態</th>
-              <th>創高訊號</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td style="color:#00bcd4;font-weight:700;">HSI</td>
-              <td id="tblHsiVal">--</td>
-              <td id="tblHsiMa">--</td>
-              <td id="tblHsiNh">--</td>
-            </tr>
-            <tr>
-              <td style="color:#ce93d8;font-weight:700;">HSTECH</td>
-              <td id="tblTechVal">--</td>
-              <td id="tblTechMa">--</td>
-              <td id="tblTechNh">--</td>
-            </tr>
-            <tr>
-              <td style="color:#cbd5e1;font-weight:700;">綜合評估</td>
-              <td colspan="3" id="tblSummary" style="font-weight:700;">--</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-
   <!-- 訊號紀錄 -->
   <div class="signal-log">
-    <h3>📌 近期雙重 RS 與衝浪彈床訊號紀錄</h3>
+    <h3>📌 近期衝浪彈床訊號紀錄</h3>
     <div class="log-list" id="logList"></div>
   </div>
 </div>
@@ -393,29 +274,9 @@
     return out;
   }
 
-  function calcMA(arr, period, type) {
-    return type === "EMA" ? calcEMA(arr, period) : calcSMA(arr, period);
-  }
-
-  function highestPrior(arr, lookback, idx) {
-    const endIdx = idx - 1;
-    const startIdx = endIdx - lookback + 1;
-    if (endIdx < 0 || startIdx < 0) return null;
-    let maxVal = -Infinity;
-    for (let j = startIdx; j <= endIdx; j++) {
-      const v = arr[j];
-      if (v === null || v === undefined || isNaN(v)) return null;
-      if (v > maxVal) maxVal = v;
-    }
-    return maxVal;
-  }
-
   function generateFallbackSeries(item, tf, barsCount = 340) {
     const stockBars = [];
-    const hsiCloses = [];
-    const techCloses = [];
     let pStock = item.price * 0.82;
-    let pHsi = 20200, pTech = 4550;
     const stepDays = tf === "1W" ? 7 : 1;
     const volScale = tf === "1W" ? 2.1 : 1.0;
     let date = new Date();
@@ -426,8 +287,6 @@
         while (date.getDay() === 0 || date.getDay() === 6) date.setDate(date.getDate() + 1);
       }
       const dateStr = date.toISOString().split('T')[0];
-      pHsi = +(pHsi * (1 + (Math.random() - 0.49) * 0.011 * volScale)).toFixed(1);
-      pTech = +(pTech * (1 + (Math.random() - 0.485) * 0.016 * volScale)).toFixed(1);
 
       let drift = 0.0009;
       if (item.preset === "HOLY_GRAIL") {
@@ -453,18 +312,14 @@
       if (i === barsCount - 1 && Math.random() > 0.45) volBoost = 1.55;
 
       stockBars.push({ time: dateStr, open, high, low, close, turnover: item.turnover * volBoost * (tf === "1W" ? 4.5 : 1.0) });
-      hsiCloses.push(pHsi);
-      techCloses.push(pTech);
       pStock = close;
       date.setDate(date.getDate() + stepDays);
     }
-    return { stockBars, hsiCloses, techCloses };
+    return stockBars;
   }
 
-  function analyzeSeries(item, bars, hsiCloses, techCloses, params, overrideSignal = null) {
-    const { isMans, effMaLen, effMansLen, effNhLook, maType, scaleHsi, scaleTech } = params;
+  function analyzeSeries(item, bars, overrideSignal = null) {
     const closes = bars.map(b => b.close);
-    const highs  = bars.map(b => b.high);
     const turnovers = bars.map(b => b.turnover);
 
     const u10  = calcEMA(closes, 10);
@@ -474,30 +329,10 @@
     const m250 = calcSMA(closes, 250);
     const tMA  = calcSMA(turnovers, 20);
 
-    const rawRsHsi  = closes.map((c, i) => (hsiCloses[i] > 0) ? (c / hsiCloses[i]) * scaleHsi : null);
-    const rawRsTech = closes.map((c, i) => (techCloses[i] > 0) ? (c / techCloses[i]) * scaleTech : null);
-
-    const maRsHsi  = calcMA(rawRsHsi, effMaLen, maType);
-    const maRsTech = calcMA(rawRsTech, effMaLen, maType);
-    const baseHsi  = calcSMA(rawRsHsi, effMansLen);
-    const baseTech = calcSMA(rawRsTech, effMansLen);
-
-    const mansHsi  = rawRsHsi.map((r, i) => (r !== null && baseHsi[i] && baseHsi[i] > 0) ? ((r / baseHsi[i]) - 1.0) * 100.0 : null);
-    const mansTech = rawRsTech.map((r, i) => (r !== null && baseTech[i] && baseTech[i] > 0) ? ((r / baseTech[i]) - 1.0) * 100.0 : null);
-
-    const maMansHsi  = calcMA(mansHsi, effMaLen, maType);
-    const maMansTech = calcMA(mansTech, effMaLen, maType);
-
-    const plotHsi    = isMans ? mansHsi    : rawRsHsi;
-    const plotHsiMa  = isMans ? maMansHsi  : maRsHsi;
-    const plotTech   = isMans ? mansTech   : rawRsTech;
-    const plotTechMa = isMans ? maMansTech : maRsTech;
-
     const touchTol = 0.006, macroHitTol = 0.008, hitMemory = 8, volMult = 1.4;
     let barsSinceHit = 999, barsSinceVol = 999, prevBullSurf = false;
 
-    const mainMarkers = [], rsMarkers = [];
-    const hsiLineData = [], hsiMaData = [], techLineData = [], techMaData = [], zeroData = [];
+    const mainMarkers = [];
     const logs = [];
     let latestState = null;
     let detectedSignalType = "NONE";
@@ -543,39 +378,6 @@
       const sigTrampoline = recentMacroBounce && !recentMacroVolBounce && isBullSurf && !prevBullSurf;
       const sigPureSurf   = isEmaBull && isMacroBull && isAboveMacro && isSurfTouch && !recentMacroBounce;
       const isReboundMode = isBelowMacro && (b.close >= u10[i] && b.close >= u20[i]);
-
-      const pH = plotHsi[i], pHm = plotHsiMa[i];
-      const pT = plotTech[i], pTm = plotTechMa[i];
-      const hsiAboveMa = (pH !== null && pHm !== null) ? (pH >= pHm) : false;
-      const techAboveMa = (pT !== null && pTm !== null) ? (pT >= pTm) : false;
-      const isDualBull = hsiAboveMa && techAboveMa;
-
-      const prevRsHsi  = highestPrior(rawRsHsi, effNhLook, i);
-      const prevRsTech = highestPrior(rawRsTech, effNhLook, i);
-      const prevPxHigh = highestPrior(highs, effNhLook, i);
-
-      const nhHsi  = prevRsHsi !== null && rawRsHsi[i] !== null && rawRsHsi[i] > prevRsHsi;
-      const nhTech = prevRsTech !== null && rawRsTech[i] !== null && rawRsTech[i] > prevRsTech;
-      const nhDual = nhHsi && nhTech;
-      const isLeadingDual = nhDual && prevPxHigh !== null && (b.high <= prevPxHigh);
-
-      if (pH !== null) {
-        hsiLineData.push({ time: b.time, value: +pH.toFixed(2), color: hsiAboveMa ? '#00bcd4' : 'rgba(255, 82, 82, 0.78)' });
-        if (pHm !== null) hsiMaData.push({ time: b.time, value: +pHm.toFixed(2) });
-        if (isMans) zeroData.push({ time: b.time, value: 0 });
-      }
-      if (pT !== null) {
-        techLineData.push({ time: b.time, value: +pT.toFixed(2), color: techAboveMa ? '#ab47bc' : 'rgba(255, 152, 0, 0.78)' });
-        if (pTm !== null) techMaData.push({ time: b.time, value: +pTm.toFixed(2) });
-      }
-
-      if (isLeadingDual && pH !== null) {
-        rsMarkers.push({ time: b.time, position: 'aboveBar', color: '#2962ff', shape: 'circle', text: '雙RS領先' });
-        logs.unshift({ date: b.time, text: '🔵 雙重 RS 領先創高 (股價未破頂)', color: '#2962ff' });
-      } else if (nhDual && pH !== null) {
-        rsMarkers.push({ time: b.time, position: 'aboveBar', color: '#00e676', shape: 'circle', text: '雙RS新高' });
-        logs.unshift({ date: b.time, text: '🟢 雙重 RS 同時創高', color: '#059669' });
-      }
 
       if (sigHolyGrail) {
         mainMarkers.push({ time: b.time, position: 'belowBar', color: '#059669', shape: 'arrowUp', text: '🔥聖杯轉勢' });
@@ -627,8 +429,7 @@
           sigHolyGrail: detectedSignalType === "HOLY_GRAIL",
           sigTrampoline: detectedSignalType === "TRAMPOLINE",
           sigPureSurf: detectedSignalType === "PURE_SURF",
-          isReboundMode, isEmaBull, highestMacro, lowestMacro,
-          pH, pT, hsiAboveMa, techAboveMa, isDualBull, nhHsi, nhTech, isLeadingDual, isMans
+          isReboundMode, isEmaBull, highestMacro, lowestMacro
         };
       }
     }
@@ -647,17 +448,11 @@
       m150: m150.slice(startIdx),
       m200: m200.slice(startIdx),
       m250: m250.slice(startIdx),
-      mainMarkers,
-      rsMarkers,
-      hsiLineData,
-      hsiMaData,
-      techLineData,
-      techMaData,
-      zeroData
+      mainMarkers
     };
   }
 
-  function processPayload(payload, isFromJson, params) {
+  function processPayload(payload, isFromJson, tf) {
     const rawStocks = Array.isArray(payload.stocks) ? payload.stocks : [];
 
     scannedResults = rawStocks.map(entry => {
@@ -673,22 +468,14 @@
         const bars = entry.bars.map(x => ({
           time: x.time, open: x.open, high: x.high, low: x.low, close: x.close, turnover: x.turnover ?? item.turnover
         }));
-        const hsiCloses = entry.bars.map(x => x.hsi_close ?? 20000);
-        const techCloses = entry.bars.map(x => x.tech_close ?? 4500);
-        return analyzeSeries(item, bars, hsiCloses, techCloses, params, entry);
+        return analyzeSeries(item, bars, entry);
       } else {
-        const { stockBars, hsiCloses, techCloses } = generateFallbackSeries(item, params.tf, 340);
-        const res = analyzeSeries(item, stockBars, hsiCloses, techCloses, params, entry);
+        const stockBars = generateFallbackSeries(item, tf, 340);
+        const res = analyzeSeries(item, stockBars, entry);
         if (entry.latest) {
           if (typeof entry.latest.close === "number") res.latestState.b.close = entry.latest.close;
           if (typeof entry.latest.turnover === "number") res.latestState.b.turnover = entry.latest.turnover;
           if (typeof entry.latest.is_turnover_surge === "boolean") res.latestState.isTurnoverSurge = entry.latest.is_turnover_surge;
-          if (typeof entry.latest.is_dual_bull === "boolean") res.latestState.isDualBull = entry.latest.is_dual_bull;
-          if (typeof entry.latest.is_leading_dual === "boolean") res.latestState.isLeadingDual = entry.latest.is_leading_dual;
-          if (typeof entry.latest.hsi_above_ma === "boolean") res.latestState.hsiAboveMa = entry.latest.hsi_above_ma;
-          if (typeof entry.latest.tech_above_ma === "boolean") res.latestState.techAboveMa = entry.latest.tech_above_ma;
-          if (typeof entry.latest.rs_hsi_val === "number") res.latestState.pH = entry.latest.rs_hsi_val;
-          if (typeof entry.latest.rs_tech_val === "number") res.latestState.pT = entry.latest.rs_tech_val;
         }
         return res;
       }
@@ -721,8 +508,7 @@
   }
 
   async function loadScanJson() {
-    const params = getCurrentParams();
-    document.getElementById('dualRsOverlay').style.display = params.showTable ? 'block' : 'none';
+    const tf = document.getElementById('tfSelect').value;
     const rawPath = document.getElementById('jsonPathInput').value.trim() || "./data/hk_connect_scan.json";
     const sep = rawPath.includes("?") ? "&" : "?";
     const url = `${rawPath}${sep}t=${Date.now()}`;
@@ -732,7 +518,7 @@
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const json = await resp.json();
       if (!json || !Array.isArray(json.stocks)) throw new Error("JSON 格式缺少 stocks 陣列");
-      processPayload(json, true, params);
+      processPayload(json, true, tf);
     } catch (err) {
       console.warn("讀取港股通 JSON 失敗，改用內建示範資料：", err);
       useFallbackDemo();
@@ -740,8 +526,7 @@
   }
 
   function useFallbackDemo() {
-    const params = getCurrentParams();
-    document.getElementById('dualRsOverlay').style.display = params.showTable ? 'block' : 'none';
+    const tf = document.getElementById('tfSelect').value;
     const demoPayload = {
       updated_at: "示範模式（尚未偵測到真實 JSON）",
       stocks: FALLBACK_POOL.map(x => ({
@@ -756,29 +541,7 @@
         latest: { close: x.price, turnover: x.turnover, is_turnover_surge: x.preset === "HOLY_GRAIL" }
       }))
     };
-    processPayload(demoPayload, false, params);
-  }
-
-  function getCurrentParams() {
-    const tf = document.getElementById('tfSelect').value;
-    const isWeekly = tf === '1W';
-    const calcMode = document.getElementById('calcMode').value;
-    const isMans = calcMode === "Mansfield RS (零軸震盪)";
-    const autoTf = document.getElementById('autoTf').checked;
-    const maType = document.getElementById('maType').value;
-    const maLenIn = parseInt(document.getElementById('maLenIn').value) || 21;
-    const mansLenIn = parseInt(document.getElementById('mansLenIn').value) || 200;
-    const nhLookIn = parseInt(document.getElementById('nhLookIn').value) || 60;
-
-    return {
-      tf, calcMode, isMans, maType,
-      effMaLen: autoTf ? (isWeekly ? 10 : 21) : Math.max(1, maLenIn),
-      effMansLen: autoTf ? (isWeekly ? 52 : 200) : Math.max(10, mansLenIn),
-      effNhLook: autoTf ? (isWeekly ? 13 : 60) : Math.max(10, nhLookIn),
-      scaleHsi: Math.max(1, parseFloat(document.getElementById('scaleHsi').value) || 10000),
-      scaleTech: Math.max(1, parseFloat(document.getElementById('scaleTech').value) || 2500),
-      showTable: document.getElementById('showTable').checked
-    };
+    processPayload(demoPayload, false, tf);
   }
 
   function setFilter(filterKey, btnEl) {
@@ -817,7 +580,6 @@
   }
 
   let mainChart, candleSeries, s10, s20, s150, s200, s250;
-  let rsChart, hsiRsSeries, hsiMaSeries, techRsSeries, techMaSeries, zeroSeries;
 
   function initCharts() {
     const mainEl = document.getElementById('mainChart');
@@ -826,7 +588,7 @@
       grid: { vertLines: { color: '#f1f5f9' }, horzLines: { color: '#f1f5f9' } },
       crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
       rightPriceScale: { borderColor: '#cbd5e1' },
-      timeScale: { borderColor: '#cbd5e1', visible: false },
+      timeScale: { borderColor: '#cbd5e1', visible: true },
     });
     candleSeries = mainChart.addCandlestickSeries({
       upColor: '#059669', downColor: '#e11d48',
@@ -838,33 +600,8 @@
     s200 = mainChart.addLineSeries({ color: '#e11d48', lineWidth: 2.2 });
     s250 = mainChart.addLineSeries({ color: '#94a3b8', lineWidth: 1 });
 
-    const rsEl = document.getElementById('rsChart');
-    rsChart = LightweightCharts.createChart(rsEl, {
-      layout: { background: { color: '#ffffff' }, textColor: '#334155' },
-      grid: { vertLines: { color: '#f1f5f9' }, horzLines: { color: '#f1f5f9' } },
-      crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
-      rightPriceScale: { borderColor: '#cbd5e1' },
-      timeScale: { borderColor: '#cbd5e1' },
-    });
-    hsiRsSeries  = rsChart.addLineSeries({ lineWidth: 2, priceLineVisible: false });
-    hsiMaSeries  = rsChart.addLineSeries({ color: 'rgba(0, 188, 212, 0.5)', lineWidth: 1, priceLineVisible: false });
-    techRsSeries = rsChart.addLineSeries({ lineWidth: 2, priceLineVisible: false });
-    techMaSeries = rsChart.addLineSeries({ color: 'rgba(171, 71, 188, 0.5)', lineWidth: 1, priceLineVisible: false });
-    zeroSeries   = rsChart.addLineSeries({
-      color: '#94a3b8', lineWidth: 1, lineStyle: LightweightCharts.LineStyle.Dashed,
-      priceLineVisible: false, lastValueVisible: false
-    });
-
-    mainChart.timeScale().subscribeVisibleLogicalRangeChange(r => {
-      if (r) rsChart.timeScale().setVisibleLogicalRange(r);
-    });
-    rsChart.timeScale().subscribeVisibleLogicalRangeChange(r => {
-      if (r) mainChart.timeScale().setVisibleLogicalRange(r);
-    });
-
     window.addEventListener('resize', () => {
       mainChart.applyOptions({ width: mainEl.clientWidth });
-      rsChart.applyOptions({ width: rsEl.clientWidth });
     });
   }
 
@@ -873,11 +610,8 @@
     const res = scannedResults.find(r => r.item.symbol === symbol);
     if (!res) return;
 
-    const params = getCurrentParams();
     document.getElementById('mainPanelTitle').innerText =
       `📈 主圖：${res.item.symbol} ${res.item.name} — 衝浪帶 (10/20 EMA) & 彈床區 (150/200/250 SMA)`;
-    document.getElementById('rsPanelTitle').innerText =
-      `📊 副圖：${res.item.symbol} ${res.item.name} — ${params.calcMode} (${params.maType} ${params.effMaLen})`;
 
     candleSeries.setData(res.visibleBars);
     candleSeries.setMarkers(res.mainMarkers);
@@ -886,13 +620,6 @@
     s150.setData(res.visibleBars.map((b, idx) => ({ time: b.time, value: res.m150[idx] })).filter(x => x.value != null));
     s200.setData(res.visibleBars.map((b, idx) => ({ time: b.time, value: res.m200[idx] })).filter(x => x.value != null));
     s250.setData(res.visibleBars.map((b, idx) => ({ time: b.time, value: res.m250[idx] })).filter(x => x.value != null));
-
-    hsiRsSeries.setData(res.hsiLineData);
-    hsiRsSeries.setMarkers(res.rsMarkers);
-    hsiMaSeries.setData(res.hsiMaData);
-    techRsSeries.setData(res.techLineData);
-    techMaSeries.setData(res.techMaData);
-    zeroSeries.setData(params.isMans ? res.zeroData : []);
 
     updateDashboard(res.latestState);
     renderLogs(res.logs);
@@ -932,26 +659,6 @@
     const cellMacro = document.getElementById('cellMacro');
     cellMacro.innerText = macroTxt;
     cellMacro.style.color = macroCol;
-
-    const suffix = s.isMans ? "%" : "";
-    document.getElementById('tblHsiVal').innerText = (s.pH !== null && s.pH !== undefined) ? Number(s.pH).toFixed(2) + suffix : "--";
-    document.getElementById('tblHsiMa').innerText = s.hsiAboveMa ? "強於均線" : "弱於均線";
-    document.getElementById('tblHsiMa').style.color = s.hsiAboveMa ? "#00e676" : "#ff5252";
-    document.getElementById('tblHsiNh').innerText = s.nhHsi ? "創高" : "-";
-    document.getElementById('tblHsiNh').style.color = s.nhHsi ? "#00e676" : "#94a3b8";
-
-    document.getElementById('tblTechVal').innerText = (s.pT !== null && s.pT !== undefined) ? Number(s.pT).toFixed(2) + suffix : "--";
-    document.getElementById('tblTechMa').innerText = s.techAboveMa ? "強於均線" : "弱於均線";
-    document.getElementById('tblTechMa').style.color = s.techAboveMa ? "#00e676" : "#ff5252";
-    document.getElementById('tblTechNh').innerText = s.nhTech ? "創高" : "-";
-    document.getElementById('tblTechNh').style.color = s.nhTech ? "#00e676" : "#94a3b8";
-
-    const statusTxt = s.isDualBull
-      ? "雙重跑贏 (雙強)"
-      : (s.hsiAboveMa ? "跑贏恆指 / 弱於科指" : (s.techAboveMa ? "跑贏科指 / 弱於恆指" : "雙重轉弱"));
-    const tblSum = document.getElementById('tblSummary');
-    tblSum.innerText = s.isLeadingDual ? `🔵 雙重領先創高 (${statusTxt})` : statusTxt;
-    tblSum.style.color = s.isLeadingDual ? "#60a5fa" : (s.isDualBull ? "#00e676" : ((s.hsiAboveMa || s.techAboveMa) ? "#fbbf24" : "#f87171"));
 
     let badgeTxt = "區間上落 (觀望)", badgeBg = "#64748b";
     if (s.sigHolyGrail) {
