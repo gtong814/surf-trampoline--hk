@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>港股衝浪彈床系統 | Surf & Trampoline Dashboard</title>
+  <!-- 引入 TradingView 開源 Lightweight Charts 引擎 -->
+  <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+  <style>
+    :root {
+      --bg-page: #f8fafc;
+      --bg-card: #ffffff;
+      --border-color: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --green: #059669;
+      --blue: #0284c7;
+      --amber: #d97706;
+      --red: #e11d48;
+      --slate: #64748b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang HK", "Microsoft JhengHei", sans-serif; }
+    body { background-color: var(--bg-page); color: var(--text-main); padding: 16px; }
+    .container { max-width: 1280px; margin: 0 auto; }
+
+    /* 頂部控制列 */
+    .header-bar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; background: var(--bg-card); padding: 14px 18px;
+      border-radius: 10px; border: 1px solid var(--border-color); margin-bottom: 14px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .title-group h1 { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .title-group span { font-size: 12px; color: var(--text-muted); }
+
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    select, input, button {
+      padding: 7px 12px; border: 1px solid var(--border-color); border-radius: 6px;
+      font-size: 13px; background: #fff; color: var(--text-main);
+    }
+    button { background: #0f172a; color: #fff; border: none; cursor: pointer; font-weight: 600; }
+    button:hover { background: #334155; }
+
+    /* 還原 Pine Script 4格實時監控儀表板 */
+    .dash-table {
+      width: 100%; border-collapse: collapse; background: var(--bg-card);
+      border-radius: 10px; overflow: hidden; border: 1px solid var(--border-color);
+      margin-bottom: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    }
+    .dash-table th {
+      background: #f1f5f9; color: var(--text-muted); font-size: 12px; font-weight: 600;
+      padding: 10px; text-align: center; border-bottom: 1px solid var(--border-color);
+      border-right: 1px solid var(--border-color);
+    }
+    .dash-table td {
+      padding: 14px 10px; text-align: center; font-size: 14px; font-weight: 700;
+      border-right: 1px solid var(--border-color);
+    }
+    .dash-table th:last-child, .dash-table td:last-child { border-right: none; }
+
+    /* 圖表區 */
+    .chart-wrapper {
+      background: var(--bg-card); border: 1px solid var(--border-color);
+      border-radius: 10px; padding: 12px; position: relative;
+    }
+    .legend {
+      display: flex; flex-wrap: wrap; gap: 16px; font-size: 12px; color: var(--text-muted);
+      margin-bottom: 8px; padding: 0 4px;
+    }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .dot { width: 12px; height: 3px; border-radius: 2px; }
+    #chart { width: 100%; height: 500px; }
+
+    /* 訊號歷史紀錄 */
+    .signal-log {
+      margin-top: 14px; background: var(--bg-card); border: 1px solid var(--border-color);
+      border-radius: 10px; padding: 14px 18px;
+    }
+    .signal-log h3 { font-size: 14px; margin-bottom: 10px; color: var(--text-muted); }
+    .log-list { display: flex; flex-wrap: wrap; gap: 8px; }
+    .log-badge {
+      font-size: 12px; padding: 5px 10px; border-radius: 6px; font-weight: 600;
+      background: #f1f5f9; border: 1px solid #e2e8f0;
+    }
+
+    @media (max-width: 768px) {
+      .dash-table, .dash-table tbody, .dash-table tr, .dash-table th, .dash-table td { display: block; width: 100%; }
+      .dash-table thead { display: none; }
+      .dash-table td { border-right: none; border-bottom: 1px solid var(--border-color); }
+      #chart { height: 380px; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <!-- 頂部選股與參數控制 -->
+  <div class="header-bar">
+    <div class="title-group">
+      <h1>🏄‍♂️ 港股衝浪彈床系統 <span style="background:#e2e8f0;padding:2px 8px;border-radius:4px;color:#0f172a;">HKEX 實戰版</span></h1>
+      <span>10/20 EMA 短期衝浪帶 ＋ 150/200/250 SMA 長線彈床區 ＋ 港幣成交額異動</span>
+    </div>
+    <div class="controls">
+      <select id="stockSelect">
+        <option value="0700.HK|騰訊控股|415|8500000000">0700.HK 騰訊控股</option>
+        <option value="9988.HK|阿里巴巴-W|88.5|5200000000">9988.HK 阿里巴巴-W</option>
+        <option value="3690.HK|美團-W|168.0|4800000000">3690.HK 美團-W</option>
+        <option value="0005.HK|匯豐控股|72.8|1800000000">0005.HK 匯豐控股</option>
+        <option value="0941.HK|中國移動|74.5|1600000000">0941.HK 中國移動</option>
+        <option value="1211.HK|比亞迪股份|276.0|2900000000">1211.HK 比亞迪股份</option>
+        <option value="^HSI|恒生指數|20150|145000000000">^HSI 恒生指數</option>
+      </select>
+      <label style="font-size:12px;color:#475569;">
+        放量倍數:
+        <input type="number" id="volMultInput" value="1.4" step="0.1" min="1.0" max="5.0" style="width:65px;">
+      </label>
+      <button onclick="runSystem()">刷新走勢 / 重新演算</button>
+    </div>
+  </div>
+
+  <!-- 實時狀態儀表板 (對應 Pine Script 4欄 Table) -->
+  <table class="dash-table">
+    <thead>
+      <tr>
+        <th style="width:24%">現價 / 港股成交額</th>
+        <th style="width:24%">衝浪帶 (10/20 EMA)</th>
+        <th style="width:26%">彈床區 (150/200/250 支持/阻力)</th>
+        <th style="width:26%">衝浪彈床研判</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td id="cellPrice">--</td>
+        <td id="cellSurf">--</td>
+        <td id="cellMacro">--</td>
+        <td id="cellBadge" style="color:#fff;background:#64748b;">計算中...</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- 主圖表區 -->
+  <div class="chart-wrapper">
+    <div class="legend">
+      <div class="legend-item"><span class="dot" style="background:#059669"></span>10 EMA (快線)</div>
+      <div class="legend-item"><span class="dot" style="background:#0284c7"></span>20 EMA (短期好淡線)</div>
+      <div class="legend-item"><span class="dot" style="background:#64748b"></span>150 SMA (中長線)</div>
+      <div class="legend-item"><span class="dot" style="background:#e11d48;height:4px;"></span>200 SMA (牛熊分界線)</div>
+      <div class="legend-item"><span class="dot" style="background:#94a3b8"></span>250 SMA (年線)</div>
+    </div>
+    <div id="chart"></div>
+  </div>
+
+  <!-- 近期觸發買賣點紀錄 -->
+  <div class="signal-log">
+    <h3>📌 近期「衝浪 / 彈床」訊號觸發紀錄（最近 60 個交易日）</h3>
+    <div class="log-list" id="logList"></div>
+  </div>
+</div>
+
+<script>
+  // 格式化港幣成交額 (B = 十億, M = 百萬, K = 千)
+  function formatHKD(val) {
+    if (val >= 1e9) return "HK$" + (val / 1e9).toFixed(2) + "B";
+    if (val >= 1e6) return "HK$" + (val / 1e6).toFixed(1) + "M";
+    return "HK$" + (val / 1e3).toFixed(0) + "K";
+  }
+
+  // 計算 EMA
+  function calcEMA(data, period) {
+    const k = 2 / (period + 1);
+    let emaArray = [];
+    let ema = data[0].close;
+    for (let i = 0; i < data.length; i++) {
+      ema = i === 0 ? data[i].close : data[i].close * k + ema * (1 - k);
+      emaArray.push(ema);
+    }
+    return emaArray;
+  }
+
+  // 計算 SMA
+  function calcSMA(arr, period) {
+    let smaArray = [];
+    for (let i = 0; i < arr.length; i++) {
+      if (i < period - 1) {
+        smaArray.push(null);
+      } else {
+        let sum = 0;
+        for (let j = 0; j < period; j++) sum += arr[i - j];
+        smaArray.push(sum / period);
+      }
+    }
+    return smaArray;
+  }
+
+  // 生成貼近港股波幅與成交額的日線數據 (含彈床回踩轉勢形態)
+  function generateHKStockData(basePrice, baseTurnover, bars = 320) {
+    const data = [];
+    let price = basePrice * 0.82;
+    let date = new Date();
+    date.setDate(date.getDate() - Math.floor(bars * 1.45));
+
+    for (let i = 0; i < bars; i++) {
+      while (date.getDay() === 0 || date.getDay() === 6) {
+        date.setDate(date.getDate() + 1);
+      }
+      const dateStr = date.toISOString().split('T')[0];
+
+      // 模擬階段性趨勢：先升 -> 回踩 200 SMA 彈床 -> 放量反彈衝浪
+      let drift = 0.0008;
+      if (i > 180 && i < 255) drift = -0.0022; // 回調測試年線/牛熊線
+      if (i >= 255 && i < 275) drift = 0.0035; // 彈床企穩轉勢
+      if (i >= 275) drift = 0.0018;            // 沿 10/20 EMA 衝浪
+
+      const volatility = basePrice > 1000 ? 0.013 : 0.021;
+      const change = (Math.random() - 0.48 + drift * 12) * volatility;
+      const open = price;
+      const close = +(open * (1 + change)).toFixed(basePrice > 1000 ? 1 : 2);
+      const high = +(Math.max(open, close) * (1 + Math.random() * 0.012)).toFixed(basePrice > 1000 ? 1 : 2);
+      const low = +(Math.min(open, close) * (1 - Math.random() * 0.012)).toFixed(basePrice > 1000 ? 1 : 2);
+
+      // 轉勢日模擬大成交異動
+      let volBoost = (i >= 256 && i <= 262) || (i === bars - 1 && Math.random() > 0.4) ? 1.65 : (0.65 + Math.random() * 0.85);
+      const turnover = baseTurnover * volBoost;
+
+      data.push({ time: dateStr, open, high, low, close, turnover });
+      price = close;
+      date.setDate(date.getDate() + 1);
+    }
+    return data;
+  }
+
+  let chart, candleSeries, s10, s20, s150, s200, s250;
+
+  function initChart() {
+    const container = document.getElementById('chart');
+    chart = LightweightCharts.createChart(container, {
+      layout: { background: { color: '#ffffff' }, textColor: '#334155' },
+      grid: { vertLines: { color: '#f1f5f9' }, horzLines: { color: '#f1f5f9' } },
+      crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+      rightPriceScale: { borderColor: '#cbd5e1' },
+      timeScale: { borderColor: '#cbd5e1' },
+    });
+
+    // 港股習慣：升市綠色、跌市紅色
+    candleSeries = chart.addCandlestickSeries({
+      upColor: '#059669', downColor: '#e11d48',
+      borderVisible: false, wickUpColor: '#059669', wickDownColor: '#e11d48'
+    });
+
+    s10  = chart.addLineSeries({ color: '#059669', lineWidth: 1.5, title: '10 EMA' });
+    s20  = chart.addLineSeries({ color: '#0284c7', lineWidth: 2,   title: '20 EMA' });
+    s150 = chart.addLineSeries({ color: '#64748b', lineWidth: 1,   title: '150 SMA' });
+    s200 = chart.addLineSeries({ color: '#e11d48', lineWidth: 2.2, title: '200 SMA' });
+    s250 = chart.addLineSeries({ color: '#94a3b8', lineWidth: 1,   title: '250 SMA' });
+
+    window.addEventListener('resize', () => {
+      chart.applyOptions({ width: container.clientWidth });
+    });
+  }
+
+  function runSystem() {
+    const [symbol, name, priceStr, turnoverStr] = document.getElementById('stockSelect').value.split('|');
+    const volMult = parseFloat(document.getElementById('volMultInput').value) || 1.4;
+    const bars = generateHKStockData(parseFloat(priceStr), parseFloat(turnoverStr), 320);
+
+    const closes = bars.map(b => b.close);
+    const turnovers = bars.map(b => b.turnover);
+
+    const u10  = calcEMA(bars, 10);
+    const u20  = calcEMA(bars, 20);
+    const m150 = calcSMA(closes, 150);
+    const m200 = calcSMA(closes, 200);
+    const m250 = calcSMA(closes, 250);
+    const tMA  = calcSMA(turnovers, 20);
+
+    // 1:1 還原 Pine Script 核心邏輯
+    const touchTol = 0.006;
+    const macroHitTol = 0.008;
+    const hitMemory = 8;
+
+    let barsSinceHit = 999;
+    let barsSinceVol = 999;
+    let prevBullSurf = false;
+    const markers = [];
+    const logs = [];
+    let latestState = null;
+
+    for (let i = 250; i < bars.length; i++) {
+      const b = bars[i];
+      const relTurnover = b.turnover / Math.max(tMA[i] || 1, 1);
+      const isTurnoverSurge = relTurnover >= volMult;
+
+      const isEmaBull = u10[i] > u20[i];
+      const isMacroBull = m150[i] > m200[i] && m200[i] > m250[i];
+      const highestMacro = Math.max(m150[i], m200[i], m250[i]);
+      const lowestMacro  = Math.min(m150[i], m200[i], m250[i]);
+      const isAboveMacro = b.close > highestMacro;
+      const isBelowMacro = b.close < lowestMacro;
+      const isInMacroZone = !isAboveMacro && !isBelowMacro;
+
+      const isRidingWave = b.close >= u10[i] && isEmaBull;
+      const isPullback20 = b.close < u10[i] && b.close >= u20[i] && isEmaBull;
+      const isTesting20  = b.close >= u10[i] && b.close < u20[i] && !isEmaBull;
+      const isReclaiming = b.close >= u10[i] && b.close >= u20[i] && !isEmaBull;
+      const isBroken     = b.close < u10[i] && b.close < u20[i];
+
+      const isSurfTouch = b.close >= u20[i] &&
+        (b.low <= u10[i] * (1 + touchTol) || b.low <= u20[i] * (1 + touchTol)) &&
+        b.close >= b.open;
+      const isBullSurf = (isEmaBull || isReclaiming) && isSurfTouch;
+
+      const checkMacroHit = (ma) => (b.low <= ma * (1 + macroHitTol)) && (b.close >= ma * 0.985);
+      const macroTouchRaw = checkMacroHit(m150[i]) || checkMacroHit(m200[i]) || checkMacroHit(m250[i]);
+
+      barsSinceHit = macroTouchRaw ? 0 : barsSinceHit + 1;
+      barsSinceVol = (macroTouchRaw && isTurnoverSurge) ? 0 : barsSinceVol + 1;
+
+      const recentMacroBounce = barsSinceHit <= hitMemory && (isAboveMacro || isInMacroZone);
+      const recentMacroVolBounce = barsSinceVol <= hitMemory && (isAboveMacro || isInMacroZone);
+
+      const sigHolyGrail  = recentMacroVolBounce && isBullSurf && !prevBullSurf;
+      const sigTrampoline = recentMacroBounce && !recentMacroVolBounce && isBullSurf && !prevBullSurf;
+      const sigPureSurf   = isEmaBull && isMacroBull && isAboveMacro && isSurfTouch && !recentMacroBounce;
+      const isReboundMode = isBelowMacro && (b.close >= u10[i] && b.close >= u20[i]);
+
+      // 紀錄圖表買點標記
+      if (sigHolyGrail) {
+        markers.push({ time: b.time, position: 'belowBar', color: '#059669', shape: 'arrowUp', text: '🔥聖杯轉勢' });
+        if (i >= bars.length - 60) logs.unshift({ date: b.time, text: '🔥 強烈買入 (放量彈床轉勢)', color: '#059669' });
+      } else if (sigTrampoline) {
+        markers.push({ time: b.time, position: 'belowBar', color: '#059669', shape: 'arrowUp', text: '彈床企穩' });
+        if (i >= bars.length - 60) logs.unshift({ date: b.time, text: '🟢 彈床企穩 (博轉勢買入)', color: '#059669' });
+      } else if (sigPureSurf) {
+        markers.push({ time: b.time, position: 'belowBar', color: '#0284c7', shape: 'circle', text: '順勢衝浪' });
+        if (i >= bars.length - 60) logs.unshift({ date: b.time, text: '🔵 順勢衝浪買入 (守20線)', color: '#0284c7' });
+      }
+
+      prevBullSurf = isBullSurf;
+
+      if (i === bars.length - 1) {
+        // 計算最近一條彈床均線
+        let nearestMacro = m150[i], nearestName = "150線";
+        const d150 = Math.abs(b.close - m150[i]);
+        const d200 = Math.abs(b.close - m200[i]);
+        const d250 = Math.abs(b.close - m250[i]);
+        if (d200 <= d150 && d200 <= d250) { nearestMacro = m200[i]; nearestName = "200線"; }
+        else if (d250 <= d150 && d250 <= d200) { nearestMacro = m250[i]; nearestName = "250線"; }
+
+        latestState = {
+          b, isTurnoverSurge, isRidingWave, isPullback20, isReclaiming, isTesting20, isBroken,
+          isAboveMacro, isInMacroZone, isBelowMacro, nearestMacro, nearestName,
+          sigHolyGrail, sigTrampoline, sigPureSurf, isReboundMode, isEmaBull, highestMacro, lowestMacro
+        };
+      }
+    }
+
+    // 渲染圖表數據
+    candleSeries.setData(bars);
+    candleSeries.setMarkers(markers);
+    s10.setData(bars.map((b, idx) => ({ time: b.time, value: u10[idx] })));
+    s20.setData(bars.map((b, idx) => ({ time: b.time, value: u20[idx] })));
+    s150.setData(bars.map((b, idx) => m150[idx] ? { time: b.time, value: m150[idx] } : null).filter(Boolean));
+    s200.setData(bars.map((b, idx) => m200[idx] ? { time: b.time, value: m200[idx] } : null).filter(Boolean));
+    s250.setData(bars.map((b, idx) => m250[idx] ? { time: b.time, value: m250[idx] } : null).filter(Boolean));
+
+    updateDashboard(latestState, symbol);
+    renderLogs(logs);
+  }
+
+  function updateDashboard(s, symbol) {
+    const dec = symbol === '^HSI' ? 1 : 2;
+    const volTag = s.isTurnoverSurge ? " 🔥放量" : "";
+    document.getElementById('cellPrice').innerText = `${s.b.close.toFixed(dec)} (${formatHKD(s.b.turnover)}${volTag})`;
+
+    // 欄位 2: 衝浪帶
+    let surfTxt = "區間待變", surfCol = "#64748b";
+    if (s.isRidingWave) {
+      surfTxt = s.isBelowMacro ? "短線衝浪 (彈床下)" : "順勢衝浪 (尋頂中)";
+      surfCol = s.isBelowMacro ? "#d97706" : "#059669";
+    } else if (s.isPullback20) {
+      surfTxt = "回吐守 20 EMA 支持"; surfCol = "#0284c7";
+    } else if (s.isReclaiming) {
+      surfTxt = "剛收復衝浪帶 (轉強)"; surfCol = "#0284c7";
+    } else if (s.isTesting20) {
+      surfTxt = "反彈受制 20 EMA 阻力"; surfCol = "#d97706";
+    } else if (s.isBroken) {
+      surfTxt = "穿位 (跌穿衝浪帶)"; surfCol = "#e11d48";
+    }
+    const cellSurf = document.getElementById('cellSurf');
+    cellSurf.innerText = surfTxt;
+    cellSurf.style.color = surfCol;
+
+    // 欄位 3: 彈床區
+    const macroPriceStr = s.nearestMacro.toFixed(dec);
+    let macroTxt = "", macroCol = "#64748b";
+    if (s.isAboveMacro) {
+      macroTxt = `下方支持 (${s.nearestName} $${macroPriceStr})`; macroCol = "#059669";
+    } else if (s.isInMacroZone) {
+      macroTxt = `交戰中 (${s.nearestName} $${macroPriceStr})`; macroCol = "#0284c7";
+    } else {
+      macroTxt = `上方阻力 (${s.nearestName} $${macroPriceStr})`; macroCol = "#e11d48";
+    }
+    const cellMacro = document.getElementById('cellMacro');
+    cellMacro.innerText = macroTxt;
+    cellMacro.style.color = macroCol;
+
+    // 欄位 4: 最終研判徽章
+    let badgeTxt = "區間上落 (觀望)", badgeBg = "#64748b";
+    if (s.sigHolyGrail) {
+      badgeTxt = "強烈買入 (放量彈床轉勢)"; badgeBg = "#059669";
+    } else if (s.sigTrampoline) {
+      badgeTxt = "彈床企穩 (博轉勢買入)"; badgeBg = "#059669";
+    } else if (s.sigPureSurf) {
+      badgeTxt = "順勢衝浪買入 (守20線)"; badgeBg = "#0284c7";
+    } else if (s.isReboundMode) {
+      badgeTxt = `短線博反彈 (目標: $${macroPriceStr})`; badgeBg = "#d97706";
+    } else if (s.isInMacroZone || (s.isBroken && s.b.close <= s.highestMacro * 1.015 && s.b.close >= s.lowestMacro * 0.985)) {
+      badgeTxt = "跌入彈床區 (留意企穩)"; badgeBg = "#0284c7";
+    } else if (s.isBroken) {
+      badgeTxt = "跌穿支持位 (宜觀望)"; badgeBg = "#94a3b8";
+    } else if (s.isEmaBull && s.isAboveMacro) {
+      badgeTxt = "順勢衝浪中 (持貨)"; badgeBg = "#059669";
+    }
+
+    const cellBadge = document.getElementById('cellBadge');
+    cellBadge.innerText = badgeTxt;
+    cellBadge.style.backgroundColor = badgeBg;
+  }
+
+  function renderLogs(logs) {
+    const list = document.getElementById('logList');
+    if (logs.length === 0) {
+      list.innerHTML = '<span style="font-size:12px;color:#64748b;">近期無新增買入訊號</span>';
+      return;
+    }
+    list.innerHTML = logs.map(l =>
+      `<div class="log-badge" style="color:${l.color};border-color:${l.color}40;">${l.date}：${l.text}</div>`
+    ).join('');
+  }
+
+  initChart();
+  runSystem();
+</script>
+</body>
+</html>
