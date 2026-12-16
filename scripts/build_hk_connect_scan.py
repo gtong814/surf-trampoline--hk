@@ -8,6 +8,8 @@ import numpy as np
 import pandas as pd
 import yfinance as yf
 
+MIN_AVG_TURNOVER_20D = 20_000_000.0  # 20日均成交額下限 (HK$2,000萬)
+
 
 def ema(series: pd.Series, span: int) -> pd.Series:
     return series.ewm(span=span, adjust=False).mean()
@@ -138,8 +140,9 @@ def evaluate_stock(symbol: str, name: str, df: pd.DataFrame, vol_mult: float = 1
 
     last_idx = len(df) - 1
 
-    # 過濾最新一日無成交額的股票，避免 HK$0 混入買入訊號清單
-    if float(turnover_val.iloc[last_idx]) <= 0:
+    latest_turnover = float(turnover_val.iloc[last_idx])
+    avg_turnover_20 = float(turnover_ma.iloc[last_idx]) if pd.notna(turnover_ma.iloc[last_idx]) else 0.0
+    if latest_turnover <= 0 or avg_turnover_20 < MIN_AVG_TURNOVER_20D:
         return None
 
     if bool(sig_holy_grail.iloc[last_idx]):
@@ -151,7 +154,7 @@ def evaluate_stock(symbol: str, name: str, df: pd.DataFrame, vol_mult: float = 1
     else:
         signal_type, signal_label, signal_color = "NONE", "觀察中", "#64748b"
 
-    start_bar = max(0, len(df) - 320)
+    start_bar = max(0, len(df) - 260)
     bars_out = [
         {
             "time": dates[i],
@@ -172,7 +175,8 @@ def evaluate_stock(symbol: str, name: str, df: pd.DataFrame, vol_mult: float = 1
         "signal_color": signal_color,
         "latest": {
             "close": round(float(close.iloc[last_idx]), 3),
-            "turnover": round(float(turnover_val.iloc[last_idx]), 0),
+            "turnover": round(latest_turnover, 0),
+            "avg_turnover_20d": round(avg_turnover_20, 0),
             "is_turnover_surge": bool(is_turnover_surge.iloc[last_idx]),
         },
         "bars": bars_out,
