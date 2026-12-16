@@ -1,5 +1,8 @@
 import json
 import os
+import random
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone, timedelta
 import numpy as np
 import pandas as pd
@@ -14,43 +17,41 @@ def sma(series: pd.Series, window: int) -> pd.Series:
     return series.rolling(window=window, min_periods=window).mean()
 
 
-def fetch_close_series(ticker: str, period: str = "2y") -> dict:
-    df = yf.Ticker(ticker).history(period=period, interval="1d", auto_adjust=False)
-    if df is None or df.empty:
-        return {}
-    result = {}
-    for idx, row in df.iterrows():
-        d_str = idx.strftime("%Y-%m-%d")
-        val = row.get("Close")
-        if pd.notna(val) and float(val) > 0:
-            result[d_str] = round(float(val), 3)
-    return result
+def fetch_stock_df(sym: str, cache_dir: str, today_hkt: str, period: str = "2y") -> pd.DataFrame:
+    os.makedirs(cache_dir, exist_ok=True)
+    cache_file = os.path.join(cache_dir, f"{sym}.json")
+
+    if os.path.exists(cache_file):
+        try:
+            cached = pd.read_json(cache_file)
+            if not cached.empty and "date_str" in cached.columns:
+                if str(cached["date_str"].max()) >= today_hkt:
+                    return cached.dropna(subset=["Open", "High", "Low", "Close", "Volume"]).reset_index(drop=True)
+        except Exception:
+            pass
+
+    for attempt in range(3):
+        try:
+            time.sleep(random.uniform(0.35, 0.9))
+            df = yf.Ticker(sym).history(period=period, interval="1d", auto_adjust=False)
+            if df is not None and not df.empty:
+                df = df.copy()
+                df["date_str"] = df.index.strftime("%Y-%m-%d")
+                df = df.dropna(subset=["Open", "High", "Low", "Close", "Volume"])
+                df = df[df["Close"] > 0].reset_index(drop=True)
+                if not df.empty:
+                    df.to_json(cache_file, orient="records")
+                    return df
+        except Exception as exc:
+            msg = str(exc)
+            is_429 = "429" in msg or "Too Many Requests" in msg
+            wait = (5 * (2 ** attempt)) + random.uniform(0.5, 1.5) if is_429 else (1.5 * (attempt + 1))
+            time.sleep(wait)
+
+    return pd.DataFrame()
 
 
-def fetch_stock_df(ticker: str, period: str = "2y") -> pd.DataFrame:
-    df = yf.Ticker(ticker).history(period=period, interval="1d", auto_adjust=False)
-    if df is None or df.empty:
-        return pd.DataFrame()
-    df = df.copy()
-    df["date_str"] = df.index.strftime("%Y-%m-%d")
-    df = df.dropna(subset=["Open", "High", "Low", "Close", "Volume"])
-    df = df[df["Close"] > 0]
-    return df.reset_index(drop=True)
-
-
-def evaluate_stock(
-    symbol: str,
-    name: str,
-    df: pd.DataFrame,
-    hsi_map: dict,
-    tech_map: dict,
-    vol_mult: float = 1.4,
-    ma_len: int = 21,
-    mans_len: int = 200,
-    nh_lookback: int = 60,
-    scale_hsi: float = 10000.0,
-    scale_tech: float = 2500.0,
-):
+def evaluate_stock(symbol: str, name: str, df: pd.DataFrame, vol_mult: float = 1.4):
     if df.empty or len(df) < 255:
         return None
 
@@ -61,13 +62,6 @@ def evaluate_stock(
     vol = df["Volume"].astype(float)
     dates = df["date_str"].tolist()
 
-    # 對齊 HSI 與 HSTECH 收盤價
-    hsi_vals = [hsi_map.get(d) for d in dates]
-    tech_vals = [tech_map.get(d) for d in dates]
-    hsi_s = pd.Series(hsi_vals, dtype="float64")
-    tech_s = pd.Series(tech_vals, dtype="float64")
-
-    # 衝浪彈床均線與成交額
     u10 = ema(close, 10)
     u20 = ema(close, 20)
     m150 = sma(close, 150)
@@ -142,94 +136,33 @@ def evaluate_stock(
         is_ema_bull & is_macro_bull & is_above_macro & is_surf_touch & (~recent_macro_bounce)
     )
 
-    # 雙重 RS (HSI & HSTECH)
-    raw_rs_hsi = np.where(hsi_s > 0, (close / hsi_s) * scale_hsi, np.nan)
-    raw_rs_tech = np.where(tech_s > 0, (close / tech_s) * scale_tech, np.nan)
-    raw_rs_hsi_s = pd.Series(raw_rs_hsi, dtype="float64")
-    raw_rs_tech_s = pd.Series(raw_rs_tech, dtype="float64")
-
-    base_hsi = sma(raw_rs_hsi_s, mans_len)
-    base_tech = sma(raw_rs_tech_s, mans_len)
-
-    mans_hsi = np.where(
-        base_hsi.notna() & (base_hsi > 0),
-        ((raw_rs_hsi_s / base_hsi) - 1.0) * 100.0,
-        np.nan,
-    )
-    mans_tech = np.where(
-        base_tech.notna() & (base_tech > 0),
-        ((raw_rs_tech_s / base_tech) - 1.0) * 100.0,
-        np.nan,
-    )
-    mans_hsi_s = pd.Series(mans_hsi, dtype="float64")
-    mans_tech_s = pd.Series(mans_tech, dtype="float64")
-
-    mans_hsi_ma = ema(mans_hsi_s.ffill().fillna(0.0), ma_len)
-    mans_tech_ma = ema(mans_tech_s.ffill().fillna(0.0), ma_len)
-
-    prev_rs_hsi_max = raw_rs_hsi_s.shift(1).rolling(nh_lookback, min_periods=nh_lookback).max()
-    prev_rs_tech_max = raw_rs_tech_s.shift(1).rolling(nh_lookback, min_periods=nh_lookback).max()
-    prev_px_high_max = high.shift(1).rolling(nh_lookback, min_periods=nh_lookback).max()
-
     last_idx = len(df) - 1
 
+    # 過濾最新一日無成交額的股票，避免 HK$0 混入買入訊號清單
+    if float(turnover_val.iloc[last_idx]) <= 0:
+        return None
+
     if bool(sig_holy_grail.iloc[last_idx]):
-        signal_type = "HOLY_GRAIL"
-        signal_label = "🔥 強烈買入 (放量彈床轉勢)"
-        signal_color = "#059669"
+        signal_type, signal_label, signal_color = "HOLY_GRAIL", "🔥 強烈買入 (放量彈床轉勢)", "#059669"
     elif bool(sig_trampoline.iloc[last_idx]):
-        signal_type = "TRAMPOLINE"
-        signal_label = "🟢 彈床企穩 (博轉勢買入)"
-        signal_color = "#16a34a"
+        signal_type, signal_label, signal_color = "TRAMPOLINE", "🟢 彈床企穩 (博轉勢買入)", "#16a34a"
     elif bool(sig_pure_surf.iloc[last_idx]):
-        signal_type = "PURE_SURF"
-        signal_label = "🔵 順勢衝浪買入"
-        signal_color = "#0284c7"
+        signal_type, signal_label, signal_color = "PURE_SURF", "🔵 順勢衝浪買入", "#0284c7"
     else:
-        signal_type = "NONE"
-        signal_label = "觀察中"
-        signal_color = "#64748b"
+        signal_type, signal_label, signal_color = "NONE", "觀察中", "#64748b"
 
-    cur_mans_hsi = float(mans_hsi_s.iloc[last_idx]) if pd.notna(mans_hsi_s.iloc[last_idx]) else 0.0
-    cur_mans_tech = float(mans_tech_s.iloc[last_idx]) if pd.notna(mans_tech_s.iloc[last_idx]) else 0.0
-    cur_mans_hsi_ma = float(mans_hsi_ma.iloc[last_idx]) if pd.notna(mans_hsi_ma.iloc[last_idx]) else 0.0
-    cur_mans_tech_ma = float(mans_tech_ma.iloc[last_idx]) if pd.notna(mans_tech_ma.iloc[last_idx]) else 0.0
-
-    hsi_above_ma = bool(cur_mans_hsi >= cur_mans_hsi_ma)
-    tech_above_ma = bool(cur_mans_tech >= cur_mans_tech_ma)
-    is_dual_bull = bool(hsi_above_ma and tech_above_ma)
-
-    nh_hsi = bool(
-        pd.notna(prev_rs_hsi_max.iloc[last_idx])
-        and pd.notna(raw_rs_hsi_s.iloc[last_idx])
-        and raw_rs_hsi_s.iloc[last_idx] > prev_rs_hsi_max.iloc[last_idx]
-    )
-    nh_tech = bool(
-        pd.notna(prev_rs_tech_max.iloc[last_idx])
-        and pd.notna(raw_rs_tech_s.iloc[last_idx])
-        and raw_rs_tech_s.iloc[last_idx] > prev_rs_tech_max.iloc[last_idx]
-    )
-    is_leading_dual = bool(
-        nh_hsi
-        and nh_tech
-        and pd.notna(prev_px_high_max.iloc[last_idx])
-        and high.iloc[last_idx] <= prev_px_high_max.iloc[last_idx]
-    )
-
-    # 輸出最近 320 根 K 線供前端繪製主副圖
     start_bar = max(0, len(df) - 320)
-    bars_out = []
-    for i in range(start_bar, len(df)):
-        bars_out.append({
+    bars_out = [
+        {
             "time": dates[i],
             "open": round(float(open_p.iloc[i]), 3),
             "high": round(float(high.iloc[i]), 3),
             "low": round(float(low.iloc[i]), 3),
             "close": round(float(close.iloc[i]), 3),
             "turnover": round(float(turnover_val.iloc[i]), 0),
-            "hsi_close": float(hsi_s.iloc[i]) if pd.notna(hsi_s.iloc[i]) else 20000.0,
-            "tech_close": float(tech_s.iloc[i]) if pd.notna(tech_s.iloc[i]) else 4500.0,
-        })
+        }
+        for i in range(start_bar, len(df))
+    ]
 
     return {
         "symbol": symbol,
@@ -241,12 +174,6 @@ def evaluate_stock(
             "close": round(float(close.iloc[last_idx]), 3),
             "turnover": round(float(turnover_val.iloc[last_idx]), 0),
             "is_turnover_surge": bool(is_turnover_surge.iloc[last_idx]),
-            "is_dual_bull": is_dual_bull,
-            "is_leading_dual": is_leading_dual,
-            "hsi_above_ma": hsi_above_ma,
-            "tech_above_ma": tech_above_ma,
-            "rs_hsi_val": round(cur_mans_hsi, 2),
-            "rs_tech_val": round(cur_mans_tech, 2),
         },
         "bars": bars_out,
     }
@@ -255,41 +182,50 @@ def evaluate_stock(
 def main():
     watchlist_path = "hk_connect_watchlist.json"
     out_path = "data/hk_connect_scan.json"
+    cache_dir = "cache/hk_daily"
 
     with open(watchlist_path, "r", encoding="utf-8") as f:
-        watchlist = json.load(f)
+        watchlist = json.load(f)[:500]
 
-    hsi_map = fetch_close_series("^HSI", period="2y")
-    tech_map = fetch_close_series("^HSTECH", period="2y")
-    if not tech_map:
-        tech_map = fetch_close_series("3032.HK", period="2y")
+    hkt_tz = timezone(timedelta(hours=8))
+    now_hkt = datetime.now(hkt_tz)
+    today_hkt = now_hkt.strftime("%Y-%m-%d")
 
     stocks_out = []
-    for item in watchlist:
-        sym = item["symbol"].strip().upper()
-        if not sym.endswith(".HK"):
-            sym = f"{sym}.HK"
-        name = item.get("name", sym)
-        try:
-            df = fetch_stock_df(sym, period="2y")
-            parsed = evaluate_stock(sym, name, df, hsi_map, tech_map)
-            if parsed:
-                stocks_out.append(parsed)
-        except Exception as exc:
-            print(f"[WARN] {sym} 處理失敗: {exc}")
+    with ThreadPoolExecutor(max_workers=4) as executor:
+        futures = {}
+        for idx, item in enumerate(watchlist):
+            sym = item["symbol"].strip().upper()
+            if not sym.endswith(".HK"):
+                sym = f"{sym}.HK"
+            name = item.get("name", sym)
+            if idx > 0 and idx % 40 == 0:
+                time.sleep(3.0)
+            fut = executor.submit(fetch_stock_df, sym, cache_dir, today_hkt, "2y")
+            futures[fut] = (sym, name)
+
+        for fut in as_completed(futures):
+            sym, name = futures[fut]
+            try:
+                df = fut.result()
+                parsed = evaluate_stock(sym, name, df)
+                if parsed:
+                    stocks_out.append(parsed)
+            except Exception as exc:
+                print(f"[WARN] {sym}: {exc}")
+
+    order_map = {x["symbol"].strip().upper(): i for i, x in enumerate(watchlist)}
+    stocks_out.sort(key=lambda x: order_map.get(x["symbol"], 999999))
 
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
-    hkt_now = datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%d %H:%M HKT")
-
     payload = {
-        "updated_at": hkt_now,
+        "updated_at": now_hkt.strftime("%Y-%m-%d %H:%M HKT"),
         "stocks": stocks_out,
     }
-
     with open(out_path, "w", encoding="utf-8") as f:
-        json.dump(payload, f, ensure_ascii=False, indent=2)
+        json.dump(payload, f, ensure_ascii=False)
 
-    print(f"已輸出 {len(stocks_out)} 隻標的至 {out_path} ({hkt_now})")
+    print(f"已完成 {len(stocks_out)}/{len(watchlist)} 隻標的掃描並輸出至 {out_path}")
 
 
 if __name__ == "__main__":
