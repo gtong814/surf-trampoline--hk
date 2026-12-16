@@ -1,0 +1,26 @@
+{
+  "updated_at": "2026-12-16 16:30 HKT",
+  "stocks": [
+    {
+      "symbol": "0700.HK",
+      "name": "騰訊控股",
+      "signal_type": "HOLY_GRAIL",
+      "signal_label": "🔥 強烈買入 (放量彈床轉勢)",
+      "signal_color": "#059669",
+      "latest": {
+        "close": 418.2,
+        "turnover": 9200000000,
+        "is_turnover_surge": true,
+        "is_dual_bull": true,
+        "is_leading_dual": false,
+        "hsi_above_ma": true,
+        "tech_above_ma": true,
+        "rs_hsi_val": 12.4,
+        "rs_tech_val": 8.1
+      },
+      "bars": [
+        { "time": "2025-10-01", "open": 395.0, "high": 402.0, "low": 392.0, "close": 399.5, "turnover": 7100000000, "hsi_close": 20500, "tech_close": 4620 }
+      ]
+    }
+  ]
+}
