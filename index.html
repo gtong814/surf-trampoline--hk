@@ -34,10 +34,13 @@
       font-size: 12px; background: #fff; color: var(--text-main);
     }
     input[type="text"].path-input { width: 220px; }
+    input[type="text"].search-input { width: 230px; }
     button { background: #0f172a; color: #fff; border: none; cursor: pointer; font-weight: 600; padding: 6px 14px; }
     button:hover { background: #334155; }
     button.secondary { background: #0284c7; }
     button.secondary:hover { background: #0369a1; }
+    button.ghost { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 5px 10px; }
+    button.ghost:hover { background: #e2e8f0; }
 
     .screener-panel {
       background: var(--bg-card); border: 1px solid var(--border-color);
@@ -55,6 +58,12 @@
       padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer;
     }
     .tab-btn.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+
+    .search-row {
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center;
+      margin-bottom: 10px; font-size: 12px; color: var(--text-muted);
+    }
+    .search-box { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 
     .source-bar {
       display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center;
@@ -162,7 +171,24 @@
         <button class="tab-btn" data-filter="HOLY_GRAIL" onclick="setFilter('HOLY_GRAIL', this)">🔥 強烈買入：放量彈床轉勢 (<span id="cntHG">0</span>)</button>
         <button class="tab-btn" data-filter="TRAMPOLINE" onclick="setFilter('TRAMPOLINE', this)">🟢 彈床企穩：博轉勢買入 (<span id="cntTR">0</span>)</button>
         <button class="tab-btn" data-filter="PURE_SURF" onclick="setFilter('PURE_SURF', this)">🔵 順勢衝浪買入 (<span id="cntPS">0</span>)</button>
+        <button class="tab-btn" data-filter="ALL_STOCKS" onclick="setFilter('ALL_STOCKS', this)">全部股票 (<span id="cntAllStocks">0</span>)</button>
       </div>
+    </div>
+
+    <div class="search-row">
+      <div class="search-box">
+        <span>🔍 尋找股票：</span>
+        <input
+          type="text"
+          id="searchInput"
+          class="search-input"
+          placeholder="輸入代碼或名稱（如 0700、9988、騰訊）"
+          oninput="handleSearchInput()"
+          onkeydown="if(event.key==='Enter') jumpToFirstSearchMatch()"
+        >
+        <button class="ghost" onclick="clearSearch()">清除</button>
+      </div>
+      <span id="searchHint">顯示買入訊號清單；搜尋時可輸入代碼按 Enter 直跳看圖</span>
     </div>
 
     <div class="source-bar">
@@ -236,6 +262,7 @@
   let scannedResults = [];
   let activeFilter = "ALL";
   let selectedSymbol = "";
+  let searchQuery = "";
 
   function formatHKD(val) {
     if (!val || isNaN(val)) return "HK$0";
@@ -499,6 +526,7 @@
     document.getElementById('cntHG').innerText = buySignals.filter(r => r.signalType === "HOLY_GRAIL").length;
     document.getElementById('cntTR').innerText = buySignals.filter(r => r.signalType === "TRAMPOLINE").length;
     document.getElementById('cntPS').innerText = buySignals.filter(r => r.signalType === "PURE_SURF").length;
+    document.getElementById('cntAllStocks').innerText = scannedResults.length;
 
     renderCards();
     const target = scannedResults.find(r => r.item.symbol === selectedSymbol)
@@ -551,13 +579,67 @@
     renderCards();
   }
 
+  function matchesSearch(r, rawQuery) {
+    const q = rawQuery.trim().toLowerCase();
+    if (!q) return true;
+    const sym = (r.item.symbol || "").toLowerCase();
+    const name = (r.item.name || "").toLowerCase();
+    const qDigits = q.replace(/[^0-9]/g, "").replace(/^0+/, "");
+    const symDigits = sym.replace(/[^0-9]/g, "").replace(/^0+/, "");
+
+    if (sym.includes(q) || name.includes(q)) return true;
+    if (qDigits && symDigits.includes(qDigits)) return true;
+    return false;
+  }
+
+  function getFilteredList() {
+    let baseList = activeFilter === "ALL_STOCKS"
+      ? scannedResults
+      : (activeFilter === "ALL"
+          ? scannedResults.filter(r => r.signalType !== "NONE")
+          : scannedResults.filter(r => r.signalType === activeFilter));
+
+    if (!searchQuery.trim()) return baseList;
+
+    const matchedInTab = baseList.filter(r => matchesSearch(r, searchQuery));
+    if (matchedInTab.length > 0) return matchedInTab;
+
+    // 若目前分頁無符合，自動在全部股票中搜尋
+    return scannedResults.filter(r => matchesSearch(r, searchQuery));
+  }
+
+  function handleSearchInput() {
+    searchQuery = document.getElementById('searchInput').value;
+    renderCards();
+  }
+
+  function clearSearch() {
+    document.getElementById('searchInput').value = "";
+    searchQuery = "";
+    document.getElementById('searchHint').innerText = "顯示買入訊號清單；搜尋時可輸入代碼按 Enter 直跳看圖";
+    renderCards();
+  }
+
+  function jumpToFirstSearchMatch() {
+    const list = getFilteredList();
+    if (list.length > 0) {
+      selectStock(list[0].item.symbol);
+    }
+  }
+
   function renderCards() {
     const container = document.getElementById('stockCards');
-    const buyOnly = scannedResults.filter(r => r.signalType !== "NONE");
-    const list = activeFilter === "ALL" ? buyOnly : buyOnly.filter(r => r.signalType === activeFilter);
+    const list = getFilteredList();
+    const hintEl = document.getElementById('searchHint');
+
+    if (searchQuery.trim()) {
+      hintEl.innerText = `搜尋「${searchQuery.trim()}」找到 ${list.length} 隻標的`;
+    } else {
+      hintEl.innerText = "顯示買入訊號清單；搜尋時可輸入代碼按 Enter 直跳看圖";
+    }
 
     if (list.length === 0) {
-      container.innerHTML = '<div style="font-size:12px;color:#64748b;padding:8px;">目前分類無符合買入訊號的港股通標的。</div>';
+      container.innerHTML = '<div style="font-size:12px;color:#64748b;padding:8px;">找不到符合條件的股票，請嘗試其他代碼或名稱。</div>';
       return;
     }
 
