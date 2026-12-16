@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 import yfinance as yf
 
-MIN_AVG_TURNOVER_20D = 20_000_000.0  # 20日均成交額下限 (HK$2,000萬)
+MIN_AVG_TURNOVER_20D = 5_000_000.0  # 20日均成交額下限 (已調低至 HK$500萬)
 
 
 def ema(series: pd.Series, span: int) -> pd.Series:
