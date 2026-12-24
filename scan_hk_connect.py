@@ -13,7 +13,15 @@ def sma(series: pd.Series, window: int) -> pd.Series:
 
 
 def evaluate_signals(df: pd.DataFrame, vol_mult: float = 1.4):
-    if len(df) < 260:
+    if df is None or df.empty or len(df) < 260:
+        return None
+
+    if isinstance(df.columns, pd.MultiIndex):
+        df = df.copy()
+        df.columns = df.columns.get_level_values(0)
+
+    required = {"Close", "High", "Low", "Open", "Volume"}
+    if not required.issubset(df.columns):
         return None
 
     close = df["Close"]
@@ -32,37 +40,37 @@ def evaluate_signals(df: pd.DataFrame, vol_mult: float = 1.4):
     turnover_val = vol * hlc3
     turnover_ma = sma(turnover_val, 20)
     rel_turnover = turnover_val / turnover_ma.clip(lower=1.0)
-    is_turnover_surge = rel_turnover >= vol_mult
+    is_turnover_surge = (rel_turnover >= vol_mult).fillna(False)
 
-    is_ema_bull = u10 > u20
-    is_macro_bull = (m150 > m200) & (m200 > m250)
+    is_ema_bull = (u10 > u20).fillna(False)
+    is_macro_bull = ((m150 > m200) & (m200 > m250)).fillna(False)
 
     highest_macro = pd.concat([m150, m200, m250], axis=1).max(axis=1)
-    is_above_macro = close > highest_macro
+    is_above_macro = (close > highest_macro).fillna(False)
     lowest_macro = pd.concat([m150, m200, m250], axis=1).min(axis=1)
-    is_below_macro = close < lowest_macro
+    is_below_macro = (close < lowest_macro).fillna(False)
     is_in_macro_zone = (~is_above_macro) & (~is_below_macro)
 
     touch_tol = 0.006
     macro_hit_tol = 0.008
     hit_memory = 8
 
-    is_reclaiming = (close >= u10) & (close >= u20) & (~is_ema_bull)
+    is_reclaiming = ((close >= u10) & (close >= u20) & (~is_ema_bull)).fillna(False)
     is_surf_touch = (
         (close >= u20)
         & ((low <= u10 * (1.0 + touch_tol)) | (low <= u20 * (1.0 + touch_tol)))
         & (close >= open_p)
-    )
-    is_bull_surf = (is_ema_bull | isReclaiming) & is_surf_touch
+    ).fillna(False)
+    is_bull_surf = (is_ema_bull | is_reclaiming) & is_surf_touch
 
     def check_macro_hit(ma_s: pd.Series) -> pd.Series:
-        return (low <= ma_s * (1.0 + macro_hit_tol)) & (close >= ma_s * 0.985)
+        return ((low <= ma_s * (1.0 + macro_hit_tol)) & (close >= ma_s * 0.985)).fillna(False)
 
     macro_touch_raw = (
         check_macro_hit(m150) | check_macro_hit(m200) | check_macro_hit(m250)
     ).fillna(False)
 
-    # 計算距離最近一次觸及彈床的根數
+    # 計算距離最近一次觸及彈床的根數（以及記憶視窗內是否曾放量）
     bars_since_hit = pd.Series(np.nan, index=df.index)
     bars_since_vol = pd.Series(np.nan, index=df.index)
     last_hit = None
@@ -71,8 +79,9 @@ def evaluate_signals(df: pd.DataFrame, vol_mult: float = 1.4):
     for i in range(len(df)):
         if bool(macro_touch_raw.iloc[i]):
             last_hit = i
-            if bool(is_turnover_surge.iloc[i]):
-                last_vol_hit = i
+        if last_hit is not None and (i - last_hit) <= hit_memory and bool(is_turnover_surge.iloc[i]):
+            last_vol_hit = i
+
         if last_hit is not None:
             bars_since_hit.iloc[i] = i - last_hit
         if last_vol_hit is not None:
@@ -127,7 +136,7 @@ def main(tickers_file="hk_connect_tickers.txt", output_json="hk_connect_signals.
 
     for sym in tickers:
         try:
-            df = yf.Ticker(sym).history(period="2y", interval="1d")
+            df = yf.Ticker(sym).history(period="2y", interval="1d", auto_adjust=False)
             info = evaluate_signals(df, vol_mult=1.4)
             if not info or not info["signals"]:
                 continue
