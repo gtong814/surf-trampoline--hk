@@ -1998,22 +1998,5 @@
   {
     "symbol": "0427.HK",
     "name": "港股通 0427.HK"
-  },
-  { "symbol": "1548.HK", "name": "金斯瑞生物" },
-  { "symbol": "6821.HK", "name": "凱萊英" },
-  { "symbol": "3759.HK", "name": "康龍化成" },
-  { "symbol": "6127.HK", "name": "昭衍新藥" },
-  { "symbol": "3347.HK", "name": "泰格醫藥" },
-  { "symbol": "6160.HK", "name": "百濟神州" },
-  { "symbol": "6990.HK", "name": "科倫博泰生物" },
-  { "symbol": "1801.HK", "name": "信達生物" },
-  { "symbol": "1093.HK", "name": "石藥集團" },
-  { "symbol": "9995.HK", "name": "榮昌生物" },
-  { "symbol": "9926.HK", "name": "康方生物" },
-  { "symbol": "1276.HK", "name": "恆瑞醫藥" },
-  { "symbol": "1530.HK", "name": "三生製藥" },
-  { "symbol": "2268.HK", "name": "藥明合聯" },
-  { "symbol": "6855.HK", "name": "亞盛醫藥" },
-  { "symbol": "2228.HK", "name": "晶泰控股" }
-
+  }
 ]
