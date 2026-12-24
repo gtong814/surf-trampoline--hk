@@ -3,6 +3,53 @@ import numpy as np
 import pandas as pd
 import yfinance as yf
 
+EXTRA_BIO_STOCKS = [
+    "1548.HK", "6821.HK", "3759.HK", "6127.HK", "3347.HK",
+    "6160.HK", "6990.HK", "1801.HK", "1093.HK", "9995.HK",
+    "9926.HK", "1276.HK", "1530.HK", "2268.HK", "6855.HK",
+    "2228.HK",
+]
+
+
+def norm_hk_symbol(sym: str) -> str:
+    digits = "".join(ch for ch in str(sym) if ch.isdigit()).lstrip("0")
+    return f"{(digits or '0').zfill(4)}.HK"
+
+
+def load_tickers(tickers_file: str, watchlist_file: str = "hk_connect_watchlist.json") -> list[str]:
+    merged: list[str] = []
+    seen: set[str] = set()
+
+    def add_sym(raw: str):
+        s = norm_hk_symbol(raw)
+        if s not in seen:
+            seen.add(s)
+            merged.append(s)
+
+    try:
+        with open(tickers_file, "r", encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if line:
+                    add_sym(line)
+    except FileNotFoundError:
+        pass
+
+    try:
+        with open(watchlist_file, "r", encoding="utf-8") as f:
+            data = json.load(f)
+            if isinstance(data, list):
+                for row in data:
+                    if isinstance(row, dict) and row.get("symbol"):
+                        add_sym(row["symbol"])
+    except FileNotFoundError:
+        pass
+
+    for sym in EXTRA_BIO_STOCKS:
+        add_sym(sym)
+
+    return merged
+
 
 def ema(series: pd.Series, span: int) -> pd.Series:
     return series.ewm(span=span, adjust=False).mean()
@@ -70,7 +117,6 @@ def evaluate_signals(df: pd.DataFrame, vol_mult: float = 1.4):
         check_macro_hit(m150) | check_macro_hit(m200) | check_macro_hit(m250)
     ).fillna(False)
 
-    # 計算距離最近一次觸及彈床的根數（以及記憶視窗內是否曾放量）
     bars_since_hit = pd.Series(np.nan, index=df.index)
     bars_since_vol = pd.Series(np.nan, index=df.index)
     last_hit = None
@@ -125,8 +171,7 @@ def evaluate_signals(df: pd.DataFrame, vol_mult: float = 1.4):
 
 
 def main(tickers_file="hk_connect_tickers.txt", output_json="hk_connect_signals.json"):
-    with open(tickers_file, "r", encoding="utf-8") as f:
-        tickers = [line.strip() for line in f if line.strip()]
+    tickers = load_tickers(tickers_file)
 
     results = {
         "強烈買入 (放量彈床轉勢)": [],
